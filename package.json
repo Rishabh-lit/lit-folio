@@ -11,7 +11,8 @@
     "start": "next start",
     "lint": "eslint",
     "migrate": "node scripts/migrate.mjs",
-    "qa": "npm run sync --silent && tsx --conditions=react-server scripts/qa.mts"
+    "qa": "npm run sync --silent && tsx --conditions=react-server scripts/qa.mts",
+    "migrate:dev": "node --env-file=.env.development.local scripts/migrate.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.9.9",

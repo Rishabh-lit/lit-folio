@@ -6,6 +6,12 @@ if (!url) {
   console.log("migrate: DATABASE_URL not set, skipping");
   process.exit(0);
 }
+// Only touch the live database from a real Vercel build. Locally, migrate the `dev` branch
+// explicitly (DATABASE_ENV=dev), so a local `npm run build` can never change live data.
+if (!process.env.VERCEL && process.env.DATABASE_ENV !== "dev") {
+  console.log("migrate: skipped (local build without DATABASE_ENV=dev). Use `npm run migrate:dev` for the dev branch.");
+  process.exit(0);
+}
 const sql = neon(url);
 
 const statements = [

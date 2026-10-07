@@ -15,6 +15,7 @@ cd pageproof-app
 npm install
 vercel link            # link to the Vercel project (owner access needed)
 vercel env pull        # writes .env.local (never committed)
+# create .env.development.local for the Neon dev branch (see "Local database" below)
 npm run dev            # syncs designs from library/, then starts http://localhost:3000
 ```
 
@@ -27,7 +28,29 @@ If `library/` is empty: `git submodule update --init`.
 3. Here, update the pin: `cd library && git pull && cd .. && git add library && git commit`.
 4. **Ask the owner** → deploy a private Vercel preview → **ask again** → production.
 
-Automatic deploys from GitHub are disabled on purpose: nothing goes live without approval.
+The Vercel project is **not connected to GitHub** on purpose: pushing never deploys. If it is ever
+connected, disable automatic deployments first. Nothing goes live without the owner's approval.
+
+## Local database
+
+Local development always uses the Neon **`dev` branch** — a copy of live data that's safe to change.
+`.env.development.local` (git-ignored) holds it:
+
+```
+DATABASE_URL="<dev branch connection string>"
+DATABASE_ENV=dev
+```
+
+Get the connection string with `npx neonctl connection-string dev --project-id <NEON_PROJECT_ID> --pooled`.
+**Safety lock:** if local development is ever pointed at the live database, every database call fails
+with a clear error. Migrations only run against live data during a real Vercel build.
+To refresh `dev` from live data: `npx neonctl branches reset dev --parent --project-id <NEON_PROJECT_ID>`.
+
+## QA
+
+`npm run qa -- <client>/<page> [--figma figma-1920.png]` checks a library page at 390 / 768 / 1024 / 1440 / 1920
+(sideways scroll, missing files, console errors, Figma pixel diff, image budget, editable-content round-trip,
+links, page.json) and writes screenshots + `report.md` to `qa-reports/`. Attach the report to the pull request.
 
 ## Scripts
 
@@ -36,7 +59,9 @@ Automatic deploys from GitHub are disabled on purpose: nothing goes live without
 | `npm run dev` | Sync designs + start the dev server |
 | `npm run build` | Sync designs, run DB migrations, build |
 | `npm run sync` | Copy design assets to `public/t/` and bundle their HTML |
-| `npm run migrate` | Create/update database tables (safe to re-run) |
+| `npm run migrate` | Create/update database tables (live DB only during a Vercel build) |
+| `npm run migrate:dev` | Create/update tables on the Neon `dev` branch |
+| `npm run qa -- <client>/<page>` | Automated page QA (see above) |
 
 ## Layout
 
