@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { pagePath } from "@/lib/serve-page";
 import { sql } from "@/lib/db";
 import { apiError, HttpError, requirePageAccess } from "@/lib/auth";
 import { reviewDraft } from "@/lib/pages";
@@ -13,7 +14,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/drafts/[id]/rev
     const { decision, note } = await req.json();
     if (decision !== "approve" && decision !== "reject") throw new HttpError(400, "Unknown decision");
     const result = await reviewDraft(id, viewer, decision, typeof note === "string" && note.trim() ? note.trim().slice(0, 1000) : null);
-    if (decision === "approve") revalidatePath(`/p/${page.slug}`);
+    if (decision === "approve") revalidatePath((await pagePath(page.id)) ?? "/");
     return Response.json(result);
   } catch (err) {
     return apiError(err);

@@ -6,7 +6,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "Page Studio",
+  title: "PageProof",
   description: "Share pages with clients for comments, content edits and approvals.",
 };
 

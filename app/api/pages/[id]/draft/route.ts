@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { pagePath } from "@/lib/serve-page";
 import { apiError, can, HttpError, requirePageAccess } from "@/lib/auth";
 import { getOpenDraft, reviewDraft, saveDraft, setMyDraftStatus } from "@/lib/pages";
 
@@ -25,7 +26,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/pages/[id]/draf
       const draft = await getOpenDraft(id, viewer.email);
       if (!draft) throw new HttpError(404, "No draft to publish");
       const result = await reviewDraft(draft.id, viewer, "approve", note || null);
-      revalidatePath(`/p/${page.slug}`);
+      revalidatePath((await pagePath(page.id)) ?? "/");
       return Response.json(result);
     }
     if (!["submit", "withdraw", "discard"].includes(action)) throw new HttpError(400, "Unknown action");

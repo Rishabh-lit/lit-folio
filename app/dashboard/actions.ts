@@ -6,6 +6,7 @@ import { clerkClient } from "@clerk/nextjs/server";
 import { sql } from "@/lib/db";
 import { getViewer, HttpError } from "@/lib/auth";
 import { createPage } from "@/lib/pages";
+import { slugify, slugProblem } from "@/lib/slugs";
 
 async function requireAdmin() {
   const viewer = await getViewer();
@@ -39,16 +40,38 @@ const cleanName = (name: string) => {
 };
 
 // ---- clients -------------------------------------------------------------------------------
-export async function createClientAction(name: string) {
+/** Validates a client URL name and makes sure no other client uses it. */
+async function clientSlug(raw: string, name: string, exceptId: string | null) {
+  const slug = slugify(raw || name);
+  const problem = slugProblem(slug, "client");
+  if (problem) throw new HttpError(400, problem);
+  const [other] = await sql`SELECT id FROM clients WHERE slug = ${slug} AND id IS DISTINCT FROM ${exceptId}`;
+  if (other) throw new HttpError(409, `Another client already uses /${slug}`);
+  return slug;
+}
+
+export async function createClientAction(name: string, slug = "") {
   return adminAction(async () => {
-    const [row] = await sql`INSERT INTO clients (name) VALUES (${cleanName(name)}) RETURNING id`;
+    const clean = cleanName(name);
+    const [row] = await sql`INSERT INTO clients (name, slug) VALUES (${clean}, ${await clientSlug(slug, clean, null)}) RETURNING id`;
     return { id: row.id };
   });
 }
 
-export async function renameClientAction(id: string, name: string) {
+/** Renames a client; changing its URL name leaves redirects so every shared page link keeps working. */
+export async function renameClientAction(id: string, name: string, slug = "") {
   return adminAction(async () => {
-    await sql`UPDATE clients SET name = ${cleanName(name)} WHERE id = ${id}`;
+    const clean = cleanName(name);
+    const [current] = await sql`SELECT slug FROM clients WHERE id = ${id}`;
+    if (!current) throw new HttpError(404, "Client not found");
+    const next = await clientSlug(slug || current.slug, clean, id);
+    if (next !== current.slug) {
+      await sql`
+        INSERT INTO redirects (client_slug, page_slug, page_id)
+        SELECT ${current.slug}, p.slug, p.id FROM pages p WHERE p.client_id = ${id}
+        ON CONFLICT (client_slug, page_slug) DO UPDATE SET page_id = EXCLUDED.page_id`;
+    }
+    await sql`UPDATE clients SET name = ${clean}, slug = ${next} WHERE id = ${id}`;
   });
 }
 
@@ -96,16 +119,34 @@ export async function createPageAction(input: { clientId: string; folderId: stri
   });
 }
 
-/** Rename and/or move a page to another client or folder (folderId null = client root). */
-export async function updatePageAction(id: string, input: { title: string; clientId: string; folderId: string | null }) {
+/** Rename, re-address and/or move a page (folderId null = client root). Old addresses redirect. */
+export async function updatePageAction(id: string, input: { title: string; clientId: string; folderId: string | null; slug?: string }) {
   return adminAction(async () => {
     if (!UUID.test(input.clientId)) throw new HttpError(400, "Choose a client");
     if (input.folderId && !(await sql`SELECT 1 FROM folders WHERE id = ${input.folderId} AND client_id = ${input.clientId}`).length) {
       throw new HttpError(400, "That folder belongs to a different client");
     }
+    const [current] = await sql`SELECT p.slug, c.slug AS client_slug, p.client_id FROM pages p JOIN clients c ON c.id = p.client_id WHERE p.id = ${id}`;
+    if (!current) throw new HttpError(404, "Page not found");
+    const slug = slugify(input.slug || current.slug);
+    const problem = slugProblem(slug, "page");
+    if (problem) throw new HttpError(400, problem);
+    if ((await sql`SELECT 1 FROM pages WHERE client_id = ${input.clientId} AND slug = ${slug} AND id <> ${id}`).length) {
+      throw new HttpError(409, "That client already has a page with this URL");
+    }
+    const moved = slug !== current.slug || input.clientId !== current.client_id;
+    if (moved) {
+      await sql`
+        INSERT INTO redirects (client_slug, page_slug, page_id) VALUES (${current.client_slug}, ${current.slug}, ${id})
+        ON CONFLICT (client_slug, page_slug) DO UPDATE SET page_id = EXCLUDED.page_id`;
+    }
     await sql`
-      UPDATE pages SET title = ${cleanName(input.title)}, client_id = ${input.clientId}, folder_id = ${input.folderId}, updated_at = now()
+      UPDATE pages SET title = ${cleanName(input.title)}, client_id = ${input.clientId}, folder_id = ${input.folderId}, slug = ${slug}, updated_at = now()
       WHERE id = ${id}`;
+    if (moved) {
+      // The new address now belongs to this page.
+      await sql`DELETE FROM redirects r USING clients c WHERE c.id = ${input.clientId} AND r.client_slug = c.slug AND r.page_slug = ${slug}`;
+    }
   });
 }
 
@@ -123,7 +164,7 @@ export async function inviteMemberAction(_prev: FormState, formData: FormData): 
   const role = formData.get("role") === "editor" ? "editor" : "commenter";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter a valid email address" };
 
-  const [page] = await sql`SELECT slug FROM pages WHERE id = ${pageId}`;
+  const [page] = await sql`SELECT c.slug AS client_slug, p.slug FROM pages p JOIN clients c ON c.id = p.client_id WHERE p.id = ${pageId}`;
   if (!page) return { error: "Page not found" };
   await sql`
     INSERT INTO members (page_id, email, role, invited_by) VALUES (${pageId}, ${email}, ${role}, ${viewer.email})
@@ -135,7 +176,7 @@ export async function inviteMemberAction(_prev: FormState, formData: FormData): 
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
   try {
     const clerk = await clerkClient();
-    await clerk.invitations.createInvitation({ emailAddress: email, redirectUrl: `${origin}/review/${page.slug}`, ignoreExisting: true });
+    await clerk.invitations.createInvitation({ emailAddress: email, redirectUrl: `${origin}/review/${page.client_slug}/${page.slug}`, ignoreExisting: true });
   } catch (err) {
     console.warn("Clerk invitation not sent (user may already exist):", err);
   }

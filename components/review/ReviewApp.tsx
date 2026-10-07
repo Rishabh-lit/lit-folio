@@ -26,7 +26,7 @@ async function api<T = any>(url: string, init?: RequestInit & { json?: unknown }
   return data;
 }
 
-export function ReviewApp({ pageId, slug }: { pageId: string; slug: string }) {
+export function ReviewApp({ pageId, path, template }: { pageId: string; path: string; template: string }) {
   const [state, setState] = useState<ReviewState | null>(null);
   const [loadError, setLoadError] = useState("");
   const [mode, setMode] = useState<Mode>("comment");
@@ -122,10 +122,10 @@ export function ReviewApp({ pageId, slug }: { pageId: string; slug: string }) {
   const effective: Preview = mode === "edit" ? { kind: "mine" } : preview;
   const frameSrc = !state
     ? null
-    : effective.kind === "mine" ? `/p/${slug}?draft=mine&r=${frameKey}`
-    : effective.kind === "draft" ? `/p/${slug}?draft=${effective.id}&r=${frameKey}`
-    : effective.kind === "version" ? `/p/${slug}?version=${effective.number}&r=${frameKey}`
-    : `/p/${slug}?version=${state.published.number}&r=${frameKey}`;
+    : effective.kind === "mine" ? `${path}?draft=mine&r=${frameKey}`
+    : effective.kind === "draft" ? `${path}?draft=${effective.id}&r=${frameKey}`
+    : effective.kind === "version" ? `${path}?version=${effective.number}&r=${frameKey}`
+    : `${path}?version=${state.published.number}&r=${frameKey}`;
 
   const getDoc = () => {
     try {
@@ -454,7 +454,7 @@ export function ReviewApp({ pageId, slug }: { pageId: string; slug: string }) {
         <Link href="/dashboard" className="text-sm text-stone-500 hover:text-stone-900">←</Link>
         <div className="min-w-0">
           <div className="truncate font-semibold leading-tight">{state.page.title}</div>
-          <a href={`/p/${slug}`} target="_blank" className="text-xs text-stone-500 hover:underline">Live · version {state.published.number} ↗</a>
+          <a href={path} target="_blank" className="text-xs text-stone-500 hover:underline">Live · version {state.published.number} ↗</a>
         </div>
 
         <div className="order-last flex w-full gap-1 rounded-lg bg-stone-100 p-1 text-sm sm:order-none sm:ml-4 sm:w-auto">
@@ -580,7 +580,7 @@ export function ReviewApp({ pageId, slug }: { pageId: string; slug: string }) {
             )}
             {tab === "edit" && canEdit && (
               <EditPanel
-                slug={slug} role={role} merged={merged} draft={state.myDraft} entries={myEntries} saveStatus={saveStatus} focusImageKey={focusImageKey}
+                template={template} role={role} merged={merged} draft={state.myDraft} entries={myEntries} saveStatus={saveStatus} focusImageKey={focusImageKey}
                 onUndo={onUndo} onImage={onImage} onAlt={onAlt} onLink={onLink} onList={onList}
                 onSubmit={() => draftAction("submit")} onWithdraw={() => draftAction("withdraw")}
                 onDiscard={() => draftAction("discard")} onPublish={(note) => draftAction("publish", note)}
@@ -588,7 +588,7 @@ export function ReviewApp({ pageId, slug }: { pageId: string; slug: string }) {
             )}
             {tab === "approvals" && role === "owner" && (
               <ApprovalsPanel
-                slug={slug} drafts={state.submitted} published={published} preview={preview}
+                template={template} drafts={state.submitted} published={published} preview={preview}
                 onPreview={(d) => { setMode("view"); setPreview(d ? { kind: "draft", id: d.id, label: `changes by ${d.author_name}` } : { kind: "live" }); }}
                 onDecide={async (d, decision, note) => {
                   try {
@@ -604,7 +604,7 @@ export function ReviewApp({ pageId, slug }: { pageId: string; slug: string }) {
             )}
             {tab === "history" && (
               <HistoryPanel
-                slug={slug} versions={state.versions} publishedNumber={state.published.number} role={role} preview={preview}
+                template={template} versions={state.versions} publishedNumber={state.published.number} role={role} preview={preview}
                 onPreview={(n) => { if (mode === "edit") switchMode("view"); setPreview(n === null ? { kind: "live" } : { kind: "version", number: n }); }}
                 onRestore={async (v) => {
                   if (!confirm(`Publish the content of version ${v.number} as a new version?`)) return;

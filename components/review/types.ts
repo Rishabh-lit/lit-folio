@@ -30,7 +30,7 @@ export type SubmittedDraft = {
 };
 
 export type ReviewState = {
-  page: { id: string; slug: string; title: string };
+  page: { id: string; slug: string; title: string; path: string; template: string };
   viewer: { email: string; name: string };
   role: Role;
   published: { id: string; number: number; content: Content };

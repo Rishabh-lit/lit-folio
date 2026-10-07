@@ -4,13 +4,18 @@ import { HttpError } from "./errors";
 import type { Viewer } from "./auth";
 import { extractContent, getTemplate, sanitizeHtml, sanitizeUrl } from "./render";
 import { applyChanges, type Changes, type Content, emptyContent } from "./content-model";
+import { slugify, slugProblem } from "./slugs";
 
 export async function createPage(input: { clientId: string; folderId?: string | null; title: string; slug: string; template: string }, viewer: Viewer) {
   const template = getTemplate(input.template);
   if (!template) throw new HttpError(400, "Unknown template");
-  const slug = input.slug.toLowerCase().trim().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
-  if (!slug) throw new HttpError(400, "Slug is required");
-  if ((await sql`SELECT 1 FROM pages WHERE slug = ${slug}`).length) throw new HttpError(409, "That URL is already used by another page");
+  const slug = slugify(input.slug);
+  const problem = slugProblem(slug, "page");
+  if (problem) throw new HttpError(400, problem);
+  // Page URL names only need to be unique within their client.
+  if ((await sql`SELECT 1 FROM pages WHERE client_id = ${input.clientId} AND slug = ${slug}`).length) {
+    throw new HttpError(409, "This client already has a page with that URL");
+  }
 
   const folderId = input.folderId || null;
   if (folderId && !(await sql`SELECT 1 FROM folders WHERE id = ${folderId} AND client_id = ${input.clientId}`).length) {
@@ -26,6 +31,8 @@ export async function createPage(input: { clientId: string; folderId?: string | 
             ${viewer.email}, ${viewer.name}, ${viewer.email})
     RETURNING id`;
   await sql`UPDATE pages SET published_version_id = ${version.id} WHERE id = ${page.id}`;
+  // A real page now owns this address; drop any redirect that used to point elsewhere from it.
+  await sql`DELETE FROM redirects r USING clients c WHERE c.id = ${input.clientId} AND r.client_slug = c.slug AND r.page_slug = ${slug}`;
   return { id: page.id as string, slug };
 }
 
