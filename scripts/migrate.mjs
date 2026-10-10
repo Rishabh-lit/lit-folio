@@ -1,7 +1,13 @@
 // Creates/updates the database schema. Safe to run repeatedly (runs on every build).
 import { neon } from "@neondatabase/serverless";
 
-const url = process.env.DATABASE_URL;
+// Vercel previews migrate the Neon dev branch (DATABASE_URL_PREVIEW), never the live database.
+const isPreview = process.env.VERCEL_ENV === "preview";
+if (isPreview && !process.env.DATABASE_URL_PREVIEW) {
+  console.error("migrate: preview build without DATABASE_URL_PREVIEW — refusing to touch the live database");
+  process.exit(1);
+}
+const url = isPreview ? process.env.DATABASE_URL_PREVIEW : process.env.DATABASE_URL;
 if (!url) {
   console.log("migrate: DATABASE_URL not set, skipping");
   process.exit(0);
