@@ -19,6 +19,9 @@ if (!process.env.VERCEL && process.env.DATABASE_ENV !== "dev") {
   process.exit(0);
 }
 const sql = neon(url);
+// Log which database this run targets (Neon endpoint id only — no credentials).
+const endpoint = (url.match(/@([^./]+)/)?.[1] ?? "unknown").replace(/-pooler$/, "");
+console.log(`migrate: target ${isPreview ? "PREVIEW → dev branch" : process.env.VERCEL ? "PRODUCTION → live" : "local → dev branch"} (endpoint ${endpoint})`);
 
 const statements = [
   `CREATE TABLE IF NOT EXISTS clients (
