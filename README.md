@@ -4,13 +4,12 @@ The platform behind PageProof: share pages with clients for comments, content ed
 approvals and version history.
 
 - **Stack:** Next.js (App Router) on Vercel · Neon Postgres · Clerk (login) · Vercel Blob (uploads)
-- **Page designs** come from [pageproof-pages](https://github.com/Rishabh-lit/pageproof-pages),
-  included as a git submodule at `library/` and pinned to a commit.
+- **Page designs** live in `library/clients/<client>/<page>/` (see [library/README.md](library/README.md)).
 
 ## Getting started
 
 ```bash
-git clone --recurse-submodules https://github.com/Rishabh-lit/pageproof-app.git
+git clone https://github.com/Rishabh-lit/pageproof-app.git
 cd pageproof-app
 npm install
 vercel link            # link to the Vercel project (owner access needed)
@@ -19,17 +18,14 @@ vercel env pull        # writes .env.local (never committed)
 npm run dev            # syncs designs from library/, then starts http://localhost:3000
 ```
 
-If `library/` is empty: `git submodule update --init`.
 
 ## How a page goes live
 
-1. Build and QA the page locally in `library/` (its own repo), on a `page/<client>-<page>` branch.
-2. Owner reviews it on localhost, then the pull request is merged in **pageproof-pages**.
-3. Here, update the pin: `cd library && git pull && cd .. && git add library && git commit`.
-4. **Ask the owner** → deploy a private Vercel preview → **ask again** → production.
+1. Build the page in `library/clients/<client>/<page>/` on a branch (`page/<client>-<page>`) and run `npm run qa`.
+2. Push the branch → Vercel builds a **private preview** (uses the Neon `dev` database) → review it there.
+3. Open a pull request. **The owner merging it into `main` is the approval** — that deploys the live site.
 
-The Vercel project is **not connected to GitHub** on purpose: pushing never deploys. If it is ever
-connected, disable automatic deployments first. Nothing goes live without the owner's approval.
+Nobody merges or deploys to production without the owner's OK.
 
 ## Local database
 
@@ -40,6 +36,9 @@ Local development always uses the Neon **`dev` branch** — a copy of live data 
 DATABASE_URL="<dev branch connection string>"
 DATABASE_ENV=dev
 ```
+
+Vercel **previews** use the same `dev` branch via `DATABASE_URL_PREVIEW` (Preview environment only) and refuse
+to start without it. Production uses the live `DATABASE_URL`.
 
 Get the connection string with `npx neonctl connection-string dev --project-id <NEON_PROJECT_ID> --pooled`.
 **Safety lock:** if local development is ever pointed at the live database, every database call fails
@@ -71,4 +70,4 @@ links, page.json) and writes screenshots + `report.md` to `qa-reports/`. Attach 
 | `components/review/` | Review screen: comments, editing, approvals, history |
 | `lib/` | Database, auth, content model, renderer |
 | `scripts/` | Template sync and migrations |
-| `library/` | Submodule: pageproof-pages (page designs) |
+| `library/` | Page designs by client (HTML/CSS/JS, optimised assets, page.json) |

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flowboard · Project management for busy teams</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav__inner">
+      <span class="brand" data-edit="nav.brand">Flowboard</span>
+      <nav class="nav__links" data-edit-list="nav.links">
+        <a href="#features" data-edit-link="nav.links.0.href"><span data-edit="nav.links.0.label">Features</span></a>
+        <a href="#pricing" data-edit-link="nav.links.1.href"><span data-edit="nav.links.1.label">Pricing</span></a>
+        <a href="#faq" data-edit-link="nav.links.2.href"><span data-edit="nav.links.2.label">FAQ</span></a>
+      </nav>
+      <a class="btn btn--small" href="#pricing" data-edit-link="nav.cta.href"><span data-edit="nav.cta.label">Start free</span></a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="wrap hero__inner">
+      <div class="hero__copy">
+        <p class="pill" data-edit="hero.badge">New · AI task summaries</p>
+        <h1 data-edit="hero.title">Plan less. <span class="accent">Ship more.</span></h1>
+        <p class="lead" data-edit="hero.lead">Flowboard keeps every project, deadline and update in one calm workspace, so your team spends time doing the work instead of chasing it.</p>
+        <div class="hero__actions">
+          <a class="btn" href="#pricing" data-edit-link="hero.primary.href"><span data-edit="hero.primary.label">Start your free trial</span></a>
+          <a class="btn btn--ghost" href="#features" data-edit-link="hero.secondary.href"><span data-edit="hero.secondary.label">See how it works</span></a>
+        </div>
+        <p class="fine" data-edit="hero.fine">Free for 14 days · No credit card needed</p>
+      </div>
+      <img class="hero__shot" src="assets/product.svg" alt="Flowboard dashboard" data-edit-img="hero.image">
+    </div>
+  </section>
+
+  <section class="logos">
+    <div class="wrap">
+      <p class="logos__title" data-edit="logos.title">Trusted by 4,000+ teams</p>
+      <ul class="logos__row" data-edit-list="logos.items">
+        <li><img src="assets/logo-1.svg" alt="Acme" data-edit-img="logos.items.0.logo"></li>
+        <li><img src="assets/logo-2.svg" alt="Globex" data-edit-img="logos.items.1.logo"></li>
+        <li><img src="assets/logo-3.svg" alt="Initech" data-edit-img="logos.items.2.logo"></li>
+        <li><img src="assets/logo-4.svg" alt="Umbrella" data-edit-img="logos.items.3.logo"></li>
+        <li><img src="assets/logo-5.svg" alt="Hooli" data-edit-img="logos.items.4.logo"></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="features" id="features">
+    <div class="wrap">
+      <h2 data-edit="features.title">Everything your team needs, nothing it doesn't</h2>
+      <p class="section-lead" data-edit="features.lead">Three tools that replace the spreadsheets, status meetings and sticky notes.</p>
+      <div class="features__grid" data-edit-list="features.items">
+        <article class="feature">
+          <img src="assets/feature-1.svg" alt="" data-edit-img="features.items.0.icon">
+          <h3 data-edit="features.items.0.title">Boards that fit how you work</h3>
+          <p data-edit="features.items.0.text">Switch between kanban, list and timeline views in one click. Everyone sees the same source of truth.</p>
+        </article>
+        <article class="feature">
+          <img src="assets/feature-2.svg" alt="" data-edit-img="features.items.1.icon">
+          <h3 data-edit="features.items.1.title">Automations that do the busywork</h3>
+          <p data-edit="features.items.1.text">Assign owners, move cards and send reminders automatically when work changes state.</p>
+        </article>
+        <article class="feature">
+          <img src="assets/feature-3.svg" alt="" data-edit-img="features.items.2.icon">
+          <h3 data-edit="features.items.2.title">Reports your boss will actually read</h3>
+          <p data-edit="features.items.2.text">Weekly progress, workload and risk reports land in your inbox every Monday at 9am.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="pricing" id="pricing">
+    <div class="wrap">
+      <h2 data-edit="pricing.title">Simple pricing that grows with you</h2>
+      <div class="pricing__grid" data-edit-list="pricing.plans">
+        <article class="plan">
+          <h3 data-edit="pricing.plans.0.name">Starter</h3>
+          <p class="plan__price" data-edit="pricing.plans.0.price">$0<small>/month</small></p>
+          <p class="plan__desc" data-edit="pricing.plans.0.desc">For individuals and side projects.</p>
+          <ul class="plan__list" data-edit="pricing.plans.0.features"><li>3 boards</li><li>Unlimited tasks</li><li>Mobile apps</li></ul>
+          <a class="btn btn--ghost" href="#" data-edit-link="pricing.plans.0.href"><span data-edit="pricing.plans.0.cta">Get started</span></a>
+        </article>
+        <article class="plan plan--featured">
+          <p class="plan__tag" data-edit="pricing.plans.1.tag">Most popular</p>
+          <h3 data-edit="pricing.plans.1.name">Team</h3>
+          <p class="plan__price" data-edit="pricing.plans.1.price">$12<small>/user/month</small></p>
+          <p class="plan__desc" data-edit="pricing.plans.1.desc">For teams that ship every week.</p>
+          <ul class="plan__list" data-edit="pricing.plans.1.features"><li>Unlimited boards</li><li>Automations</li><li>Weekly reports</li><li>Priority support</li></ul>
+          <a class="btn" href="#" data-edit-link="pricing.plans.1.href"><span data-edit="pricing.plans.1.cta">Start free trial</span></a>
+        </article>
+        <article class="plan">
+          <h3 data-edit="pricing.plans.2.name">Business</h3>
+          <p class="plan__price" data-edit="pricing.plans.2.price">$24<small>/user/month</small></p>
+          <p class="plan__desc" data-edit="pricing.plans.2.desc">For larger orgs with security needs.</p>
+          <ul class="plan__list" data-edit="pricing.plans.2.features"><li>Everything in Team</li><li>SSO &amp; audit log</li><li>Dedicated manager</li></ul>
+          <a class="btn btn--ghost" href="#" data-edit-link="pricing.plans.2.href"><span data-edit="pricing.plans.2.cta">Talk to sales</span></a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="faq" id="faq">
+    <div class="wrap wrap--narrow">
+      <h2 data-edit="faq.title">Questions, answered</h2>
+      <div class="faq__list" data-edit-list="faq.items">
+        <details open>
+          <summary data-edit="faq.items.0.q">Can I try Flowboard for free?</summary>
+          <p data-edit="faq.items.0.a">Yes. Every plan starts with a 14-day free trial, and the Starter plan is free forever.</p>
+        </details>
+        <details>
+          <summary data-edit="faq.items.1.q">Can I import from other tools?</summary>
+          <p data-edit="faq.items.1.a">One-click importers bring in projects from Trello, Asana, Jira and CSV files.</p>
+        </details>
+        <details>
+          <summary data-edit="faq.items.2.q">Is my data secure?</summary>
+          <p data-edit="faq.items.2.a">Data is encrypted in transit and at rest, and backed up every hour.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta">
+    <div class="wrap cta__inner">
+      <h2 data-edit="cta.title">Ready to get your week back?</h2>
+      <a class="btn btn--light" href="#pricing" data-edit-link="cta.href"><span data-edit="cta.label">Start free — it takes 30 seconds</span></a>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <span data-edit="footer.copy">© 2026 Flowboard Inc. All rights reserved.</span>
+      <a href="mailto:hello@example.com" data-edit-link="footer.contact.href"><span data-edit="footer.contact.label">Contact us</span></a>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "template": "demo-saas",
+  "name": "Flowboard — SaaS landing (demo)",
+  "client": "Demo Client",
+  "clientSlug": "demo-client",
+  "pageSlug": "flowboard",
+  "status": "deployed",
+  "figma": null,
+  "originals": null,
+  "notes": "Demo content for testing the platform; placeholder images."
+}

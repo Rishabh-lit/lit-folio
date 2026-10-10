@@ -1,0 +1,14 @@
+{
+  "template": "dr-amie-collection",
+  "name": "Collection Page — A/B Test",
+  "client": "Dr. Amie",
+  "clientSlug": "dr-amie",
+  "pageSlug": "collection-ab-test",
+  "status": "deployed",
+  "figma": {
+    "file": "https://www.figma.com/design/kErVNCpxk3SOByUNUspFXE/Dr-Amie---Jill--CRO---A-B-Tests-",
+    "node": "955:2"
+  },
+  "originals": null,
+  "notes": "Open questions: goal-to-product mapping, pagination (pages 2-4), real product/quiz links, mobile 1 vs 2 columns."
+}
