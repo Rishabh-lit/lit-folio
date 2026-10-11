@@ -55,7 +55,10 @@ to start without it. Production uses the live `DATABASE_URL`.
 Get the connection string with `npx neonctl connection-string dev --project-id <NEON_PROJECT_ID> --pooled`.
 **Safety lock:** if local development is ever pointed at the live database, every database call fails
 with a clear error. Migrations only run against live data during a real Vercel build.
-To refresh `dev` from live data: `npx neonctl branches reset dev --parent --project-id <NEON_PROJECT_ID>`.
+**Refresh `dev` from live data:** `npm run db:refresh-dev` (about 20 seconds). It resets the `dev` branch to an
+exact copy of the live data, then re-applies the current branch's database updates. It only ever touches `dev`
+(refuses if the dev settings point at the live database) and keeps the same connection string. Needs Neon
+signed in once on the computer (`npx neonctl auth`). Run it whenever test data feels out of date.
 
 ## QA
 
@@ -72,6 +75,7 @@ links, page.json) and writes screenshots + `report.md` to `qa-reports/`. Attach 
 | `npm run sync` | Copy design assets to `public/t/` and bundle their HTML |
 | `npm run migrate` | Create/update database tables (live DB only during a Vercel build) |
 | `npm run migrate:dev` | Create/update tables on the Neon `dev` branch |
+| `npm run db:refresh-dev` | Reset the `dev` branch to a fresh copy of live data (then migrate it) |
 | `npm run qa -- <client>/<page>` | Automated page QA (see above) |
 
 ## Layout
