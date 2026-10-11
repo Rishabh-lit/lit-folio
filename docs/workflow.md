@@ -30,8 +30,8 @@
 ## Refreshing test data
 Live and review have separate databases on purpose: changes on one never appear on the other.
 To bring the review site in step with live (e.g. after removing someone's access on live):
-- **Review site → Admin → Refresh test data** → button (admins only). Copies everything from live into the
-  test database in one go; live is only read. Anything tried only on review is replaced.
-  Afterwards it lists **what changed**, grouped (clients, folders, pages, comments, versions, drafts,
-  client access, team), each marked Added (came from live), Removed (was only on review) or Changed.
+- **Review site → Admin → Refresh test data** (admins only). The page first shows **what's waiting from
+  live** — grouped (clients, folders, pages, comments, versions, drafts, client access, team), each marked
+  Added (comes from live), Removed (only on review) or Changed — without changing anything. **Apply N changes**
+  copies live into the test database in one go; live is only read. Anything tried only on review is replaced.
 - Or from this computer: `npm run db:refresh-dev`.

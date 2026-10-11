@@ -1,5 +1,5 @@
 import "server-only";
-import { neon } from "@neondatabase/serverless";
+import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 import { describeChanges, type Section } from "./test-data-diff";
 
 /** Every app table, parents before children. A table missing from this list stops the refresh, so new
@@ -14,9 +14,11 @@ const host = (url: string) => new URL(url.replace(/^postgres(ql)?:/, "http:")).h
 /** The review site (a Vercel preview) is the only place the "Refresh test data" button works. */
 export const isTestSite = () => process.env.VERCEL_ENV === "preview";
 
-/** Replaces all data in the test database (Neon dev) with a copy of the live database.
- *  Reads only from live (DATABASE_URL); writes only to test (DATABASE_URL_PREVIEW). */
-export async function copyLiveToTest(): Promise<{ rows: Record<string, number>; changes: Section[] }> {
+type Db = NeonQueryFunction<false, false>;
+type Snapshot = { test: Db; data: Record<string, string>; rows: Record<string, number>; changes: Section[] };
+
+/** Reads live and test data and describes the differences. Read-only on both databases. */
+async function snapshot(): Promise<Snapshot> {
   if (!isTestSite()) throw new Error("Test data can only be refreshed from the review site");
   const liveUrl = process.env.DATABASE_URL;
   const testUrl = process.env.DATABASE_URL_PREVIEW;
@@ -45,10 +47,23 @@ export async function copyLiveToTest(): Promise<{ rows: Record<string, number>; 
     before[t] = JSON.parse(c.rows);
   }
 
+  return { test, data, rows, changes: describeChanges(before, after) };
+}
+
+/** What a refresh would change on the review site, without changing anything. */
+export async function previewLiveToTest(): Promise<{ rows: Record<string, number>; changes: Section[] }> {
+  const { rows, changes } = await snapshot();
+  return { rows, changes };
+}
+
+/** Replaces all data in the test database (Neon dev) with a copy of the live database.
+ *  Reads only from live (DATABASE_URL); writes only to test (DATABASE_URL_PREVIEW). */
+export async function copyLiveToTest(): Promise<{ rows: Record<string, number>; changes: Section[] }> {
+  const { test, data, rows, changes } = await snapshot();
   // Replace the test data in one transaction: all or nothing.
   await test.transaction([
     test.query(`TRUNCATE ${TABLES.join(", ")} CASCADE`),
     ...TABLES.map((t) => test.query(`INSERT INTO ${t} SELECT * FROM json_populate_recordset(NULL::${t}, $1::json)`, [data[t]])),
   ]);
-  return { rows, changes: describeChanges(before, after) };
+  return { rows, changes };
 }

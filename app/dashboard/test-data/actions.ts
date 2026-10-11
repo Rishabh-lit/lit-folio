@@ -5,6 +5,8 @@ import { getViewer } from "@/lib/auth";
 import { copyLiveToTest } from "@/lib/test-data";
 import type { Section } from "@/lib/test-data-diff";
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
 export type RefreshResult = { done?: string; changes?: Section[]; at?: string; error?: string };
 
 export async function refreshTestDataAction(): Promise<RefreshResult> {
@@ -14,7 +16,7 @@ export async function refreshTestDataAction(): Promise<RefreshResult> {
     const { rows, changes } = await copyLiveToTest();
     revalidatePath("/", "layout");
     return {
-      done: `Now matches live: ${rows.pages} pages, ${rows.comments} comments, ${rows.members + rows.folder_members} invitations, ${rows.team} team members.`,
+      done: `Now matches live: ${plural(rows.pages, "page")}, ${plural(rows.comments, "comment")}, ${plural(rows.members + rows.folder_members, "invitation")}, ${plural(rows.team, "team member")}.`,
       changes,
       at: new Date().toISOString(),
     };
