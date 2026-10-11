@@ -77,6 +77,28 @@ unaccepted invitation email is cancelled when someone has nothing left).
   or delete pages/folders, and don't see other clients. Stored as role `team` in `members` / `folder_members`;
   removing someone from the team disables their assignments immediately.
 
+## Notifications
+
+Built from existing data (comments, drafts, versions) — nothing extra is recorded when things happen.
+
+- **Bell** (top bar and review screen): the last 30 days of activity by *other people* on pages you can
+  open (comments, replies, changes sent for approval, your changes approved/sent back, new versions
+  published), with an unread count. Refreshes every minute and on tab focus. **Mark all as read** clears it.
+- **Dashboard**: a blue dot and "N new" on pages with unseen activity; filter **New activity**.
+- **Review screen**: "New" tags on comments and replies since your last visit, and a dot on the Comments tab.
+- Opening a page's review screen marks its activity as seen (`page_seen`); the bell's baseline lives in
+  `notification_state`. Approval requests only show to people who can approve.
+- **Pop-ups**: corner messages for new activity while you use Lit Folio (bell polls every 30 s; the open
+  review screen every 20 s for its own comments). Default on.
+- **Email** (Resend via Vercel Marketplace, resource `lit-folio-email`, env `RESEND_API_KEY`): instant emails
+  for comments, replies, approval requests, approvals and new versions (sent after the response with
+  `after()`), or a **daily summary** at 9 AM India (`vercel.json` cron 03:30 UTC → `/api/cron/digest`,
+  needs `CRON_SECRET`). Default instant. Sender `Lit Folio <onboarding@resend.dev>` (test sender — only the
+  Resend account owner receives mail until a domain is verified; then set `EMAIL_FROM`). Without
+  `RESEND_API_KEY` emails are skipped and logged.
+- **Notification settings** (`/dashboard/settings`, linked from the bell): each person chooses pop-ups on/off
+  and email instant / daily / off.
+
 ## Local database
 
 Local development always uses the Neon **`dev` branch** — a copy of live data that's safe to change.

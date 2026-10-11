@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { accessiblePages, getViewer, ownerEmails } from "@/lib/auth";
 import { Tree } from "@/lib/sharing";
+import { getActivity } from "@/lib/activity";
 import { sql } from "@/lib/db";
 import { listTemplates } from "@/lib/render";
 import { DashboardApp, type ClientItem, type FolderItem, type PageItem } from "./DashboardApp";
@@ -35,6 +36,11 @@ export default async function Dashboard() {
           })
       : [];
   }
+
+  // Unseen activity by other people, per page (shown as a dot and "N new").
+  const unreadByPage = new Map<string, number>();
+  for (const a of await getActivity(viewer, 500)) if (a.unread) unreadByPage.set(a.pageId, (unreadByPage.get(a.pageId) ?? 0) + 1);
+  pages = pages.map((p) => ({ ...p, unread: unreadByPage.get(p.id) ?? 0 }));
 
   let clients: ClientItem[];
   let folders: FolderItem[];

@@ -1,4 +1,6 @@
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { notifyInstant, originOf } from "@/lib/notify";
 import { pagePath } from "@/lib/serve-page";
 import { apiError, can, HttpError, requirePageAccess } from "@/lib/auth";
 import { getOpenDraft, reviewDraft, saveDraft, setMyDraftStatus } from "@/lib/pages";
@@ -27,10 +29,17 @@ export async function POST(req: Request, ctx: RouteContext<"/api/pages/[id]/draf
       if (!draft) throw new HttpError(404, "No draft to publish");
       const result = await reviewDraft(draft.id, viewer, "approve", note || null);
       revalidatePath((await pagePath(page.id)) ?? "/");
+      const origin = originOf(req);
+      after(() => notifyInstant({ pageId: id, kind: "published", actorEmail: viewer.email, actorName: viewer.name, text: note || null, origin }));
       return Response.json(result);
     }
     if (!["submit", "withdraw", "discard"].includes(action)) throw new HttpError(400, "Unknown action");
-    return Response.json({ draft: await setMyDraftStatus(id, viewer, action) });
+    const updated = await setMyDraftStatus(id, viewer, action);
+    if (action === "submit") {
+      const origin = originOf(req);
+      after(() => notifyInstant({ pageId: id, kind: "submitted", actorEmail: viewer.email, actorName: viewer.name, origin }));
+    }
+    return Response.json({ draft: updated });
   } catch (err) {
     return apiError(err);
   }

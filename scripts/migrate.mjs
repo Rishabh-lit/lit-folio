@@ -132,6 +132,25 @@ const statements = [
   `ALTER TABLE members ADD CONSTRAINT members_role_check CHECK (role IN ('editor', 'commenter', 'team'))`,
   `ALTER TABLE folder_members DROP CONSTRAINT IF EXISTS folder_members_role_check`,
   `ALTER TABLE folder_members ADD CONSTRAINT folder_members_role_check CHECK (role IN ('editor', 'commenter', 'team'))`,
+  // Notifications: when each person last opened each page, and when they last pressed "Mark all as read".
+  `CREATE TABLE IF NOT EXISTS page_seen (
+    email text NOT NULL,
+    page_id uuid NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+    seen_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (email, page_id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS notification_state (
+    email text PRIMARY KEY,
+    read_before timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS drafts_page_submitted ON drafts (page_id, submitted_at)`,
+  // Per-person notification settings: pop-ups in the app, and email instantly / daily summary / off.
+  `ALTER TABLE notification_state ADD COLUMN IF NOT EXISTS popups boolean NOT NULL DEFAULT true`,
+  `ALTER TABLE notification_state ADD COLUMN IF NOT EXISTS email_mode text NOT NULL DEFAULT 'instant'`,
+  `ALTER TABLE notification_state ADD COLUMN IF NOT EXISTS digest_sent_at timestamptz`,
+  `ALTER TABLE notification_state ADD COLUMN IF NOT EXISTS sound boolean NOT NULL DEFAULT true`,
+  `ALTER TABLE notification_state DROP CONSTRAINT IF EXISTS notification_state_email_mode_check`,
+  `ALTER TABLE notification_state ADD CONSTRAINT notification_state_email_mode_check CHECK (email_mode IN ('instant', 'daily', 'off'))`,
 ];
 
 for (const statement of statements) await sql.query(statement);

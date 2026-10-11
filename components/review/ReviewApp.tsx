@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { UserButton } from "@clerk/nextjs";
+import { NotificationBell } from "@/components/NotificationBell";
+import { chime } from "@/components/chime";
 import {
   applyChanges, type ChangeEntry, type Changes, diffContent, duplicateListItem, emptyContent, moveListItem, removeListItem,
 } from "@/lib/content-model";
@@ -26,7 +28,7 @@ async function api<T = any>(url: string, init?: RequestInit & { json?: unknown }
   return data;
 }
 
-export function ReviewApp({ pageId, path, template }: { pageId: string; path: string; template: string }) {
+export function ReviewApp({ pageId, path, template, lastSeen = null }: { pageId: string; path: string; template: string; lastSeen?: string | null }) {
   const [state, setState] = useState<ReviewState | null>(null);
   const [loadError, setLoadError] = useState("");
   const [mode, setMode] = useState<Mode>("comment");
@@ -42,6 +44,9 @@ export function ReviewApp({ pageId, path, template }: { pageId: string; path: st
   const [composer, setComposer] = useState<{ anchor: Anchor; left: number; top: number } | null>(null);
   const [focusImageKey, setFocusImageKey] = useState<string | null>(null);
   const [toast, setToast] = useState("");
+  // Corner pop-ups for comments other people add while this page is open.
+  const [alerts, setAlerts] = useState<{ id: string; threadId: string; author: string; body: string; reply: boolean }[]>([]);
+  const knownComments = useRef<Set<string> | null>(null);
 
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -58,6 +63,17 @@ export function ReviewApp({ pageId, path, template }: { pageId: string; path: st
     try {
       const data = await api<ReviewState>(`/api/pages/${pageId}/state`);
       setState(data);
+      if (knownComments.current && data.viewer.popups !== false) {
+        const fresh = data.comments.filter((c) => !knownComments.current!.has(c.id) && c.author_email !== data.viewer.email);
+        if (fresh.length) {
+          setAlerts((list) => [
+            ...fresh.slice(-3).reverse().map((c) => ({ id: c.id, threadId: c.parent_id ?? c.id, author: c.author_name, body: c.body, reply: !!c.parent_id })),
+            ...list,
+          ].slice(0, 3));
+          if (data.viewer.sound !== false) chime();
+        }
+      }
+      knownComments.current = new Set(data.comments.map((c) => c.id));
       const draftId = data.myDraft?.id ?? null;
       if (draftId !== draftIdRef.current) {
         draftIdRef.current = draftId;
@@ -69,6 +85,13 @@ export function ReviewApp({ pageId, path, template }: { pageId: string; path: st
       setLoadError(err instanceof Error ? err.message : "Could not load this page");
     }
   }, [pageId]);
+
+  // Pop-ups fade out after 10 seconds, oldest first.
+  useEffect(() => {
+    if (!alerts.length) return;
+    const t = setTimeout(() => setAlerts((list) => list.slice(0, -1)), 10_000);
+    return () => clearTimeout(t);
+  }, [alerts]);
 
   useEffect(() => {
     // Initial fetch + light polling so comments and approvals from others show up.
@@ -440,6 +463,12 @@ export function ReviewApp({ pageId, path, template }: { pageId: string; path: st
   }
 
   const openCount = threads.filter((t) => !t.comment.resolved).length;
+  // Comments and replies by other people since this viewer last opened the page.
+  const newIds = new Set(
+    lastSeen
+      ? state.comments.filter((c) => c.author_email !== state.viewer.email && Date.parse(c.created_at) > Date.parse(lastSeen)).map((c) => c.id)
+      : []
+  );
   const tabs: { id: Tab; label: string; badge?: number }[] = [
     { id: "comments", label: "Comments", badge: openCount },
     ...(canEdit ? [{ id: "edit" as Tab, label: "Edit", badge: myEntries.length }] : []),
@@ -475,6 +504,7 @@ export function ReviewApp({ pageId, path, template }: { pageId: string; path: st
               </button>
             ))}
           </div>
+          <div className="ml-1"><NotificationBell currentPageId={pageId} /></div>
           <div className="ml-2"><UserButton /></div>
         </div>
       </header>
@@ -552,6 +582,7 @@ export function ReviewApp({ pageId, path, template }: { pageId: string; path: st
                 }}
                 className={`relative flex items-center gap-1.5 px-3 py-3 text-sm ${tab === t.id ? "font-medium text-stone-900" : "text-stone-500 hover:text-stone-900"}`}>
                 {t.label}
+                {t.id === "comments" && newIds.size > 0 && <span className="h-2 w-2 rounded-full bg-blue-600" title={`${newIds.size} new`} />}
                 {!!t.badge && <span className={`rounded-full px-1.5 text-[11px] font-semibold ${t.id === "approvals" ? "bg-amber-100 text-amber-800" : "bg-stone-200 text-stone-700"}`}>{t.badge}</span>}
                 {tab === t.id && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded bg-stone-900" />}
               </button>
@@ -560,7 +591,7 @@ export function ReviewApp({ pageId, path, template }: { pageId: string; path: st
           <div className="min-h-0 flex-1 overflow-y-auto p-4">
             {tab === "comments" && (
               <CommentsPanel
-                threads={threads} role={role} viewerEmail={state.viewer.email} activeId={activeId} hiddenIds={hiddenIds}
+                threads={threads} role={role} viewerEmail={state.viewer.email} activeId={activeId} hiddenIds={hiddenIds} newIds={newIds}
                 onSelect={selectThread}
                 onReply={(parentId, body) => postComment(body, null, parentId)}
                 onResolve={async (id, resolved) => {
@@ -622,6 +653,27 @@ export function ReviewApp({ pageId, path, template }: { pageId: string; path: st
           </div>
         </aside>
       </div>
+
+      {alerts.length > 0 && (
+        <div className="fixed bottom-5 right-5 z-50 flex w-[min(340px,calc(100vw-40px))] flex-col gap-2">
+          {alerts.map((a) => (
+            <div key={a.id} role="status" className="flex gap-3 rounded-xl border border-stone-200 bg-white p-3 text-sm text-stone-800 shadow-xl">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-blue-600 text-xs font-semibold uppercase text-white">{a.author[0]}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block"><b className="font-medium">{a.author}</b> <span className="text-stone-500">{a.reply ? "replied" : "commented"}</span></span>
+                <span className="mt-0.5 block truncate text-stone-500">“{a.body}”</span>
+                <button
+                  onClick={() => { setTab("comments"); selectThread(a.threadId); setAlerts((l) => l.filter((x) => x.id !== a.id)); }}
+                  className="mt-1.5 text-xs font-semibold text-blue-700 hover:underline"
+                >
+                  Show
+                </button>
+              </span>
+              <button onClick={() => setAlerts((l) => l.filter((x) => x.id !== a.id))} className="h-6 w-6 shrink-0 rounded text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Dismiss">×</button>
+            </div>
+          ))}
+        </div>
+      )}
 
       {toast && (
         <div className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-stone-900 px-4 py-2 text-sm text-white shadow-lg">{toast}</div>
