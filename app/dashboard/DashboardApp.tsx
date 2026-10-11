@@ -28,6 +28,29 @@ type Modal =
   | { kind: "page"; page: PageItem | null; clientId: string | null; folderId: string | null };
 
 const SORTS: Record<Sort, string> = { updated: "Recently updated", name: "Name A–Z", comments: "Most open comments", newest: "Newest first" };
+type DateRange = "any" | "today" | "7d" | "30d" | "90d" | "year" | "custom";
+const DATES: Record<DateRange, string> = {
+  any: "Any time", today: "Today", "7d": "Last 7 days", "30d": "Last 30 days", "90d": "Last 3 months", year: "This year", custom: "Custom range…",
+};
+/** Start (inclusive) and end (exclusive) of a date filter on "last updated", in the viewer's time zone. */
+function dateBounds(range: DateRange, from: string, to: string): [number, number] | null {
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const now = new Date();
+  const days = (n: number) => startOfDay(now) - (n - 1) * 86_400_000;
+  switch (range) {
+    case "today": return [startOfDay(now), Infinity];
+    case "7d": return [days(7), Infinity];
+    case "30d": return [days(30), Infinity];
+    case "90d": return [days(90), Infinity];
+    case "year": return [new Date(now.getFullYear(), 0, 1).getTime(), Infinity];
+    case "custom": {
+      // <input type=date> gives YYYY-MM-DD; parse as local dates. The end day is included.
+      const local = (v: string) => { const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d).getTime(); };
+      return [from ? local(from) : -Infinity, to ? local(to) + 86_400_000 : Infinity];
+    }
+    default: return null;
+  }
+}
 const FILTERS: Record<Filter, string> = { all: "All pages", pending: "Awaiting approval", comments: "Has open comments", quiet: "No open feedback" };
 const control = "rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-stone-900";
 const field = `w-full ${control}`;
@@ -52,6 +75,9 @@ export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, pages, c
   const q = params.get("q") ?? "";
   const sort = (params.get("sort") as Sort) || "updated";
   const filter = (params.get("filter") as Filter) || "all";
+  const dateRange = (params.get("date") as DateRange) || "any";
+  const dateFrom = params.get("from") ?? "";
+  const dateTo = params.get("to") ?? "";
   const setParams = (next: Record<string, string | null>) => {
     const sp = new URLSearchParams(params.toString());
     for (const [k, v] of Object.entries(next)) {
@@ -116,6 +142,7 @@ export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, pages, c
   const visible = useMemo(() => {
     const scopeFolders = folderId ? descendants(folderId) : null;
     const needle = q.trim().toLowerCase();
+    const bounds = dateBounds(dateRange, dateFrom, dateTo);
     const list = pages.filter((p) => {
       if (clientId && p.client_id !== clientId) return false;
       if (scopeFolders && !(p.folder_id && scopeFolders.has(p.folder_id))) return false;
@@ -123,6 +150,10 @@ export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, pages, c
       if (filter === "pending" && !p.pending) return false;
       if (filter === "comments" && !p.open_comments) return false;
       if (filter === "quiet" && (p.pending || p.open_comments)) return false;
+      if (bounds) {
+        const t = new Date(p.updated_at).getTime();
+        if (t < bounds[0] || t >= bounds[1]) return false;
+      }
       return true;
     });
     const by: Record<Sort, (a: PageItem, b: PageItem) => number> = {
@@ -133,7 +164,7 @@ export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, pages, c
     };
     return list.sort(by[sort]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pages, clientId, folderId, q, sort, filter, clientById, childrenOf]);
+  }, [pages, clientId, folderId, q, sort, filter, dateRange, dateFrom, dateTo, clientById, childrenOf]);
 
   // ---- mutations ----------------------------------------------------------------------------------
   const run = async (fn: () => Promise<ActionResult>, ok: string) => {
@@ -301,6 +332,21 @@ export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, pages, c
             <select value={filter} onChange={(e) => setParams({ filter: e.target.value === "all" ? null : e.target.value })} className={control}>
               {Object.entries(FILTERS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
+            <select
+              value={dateRange}
+              onChange={(e) => setParams(e.target.value === "custom" ? { date: "custom" } : { date: e.target.value === "any" ? null : e.target.value, from: null, to: null })}
+              className={control}
+              title="Filter by when the page was last updated"
+            >
+              {Object.entries(DATES).map(([k, v]) => <option key={k} value={k}>Updated: {v}</option>)}
+            </select>
+            {dateRange === "custom" && (
+              <span className="flex items-center gap-1.5 text-sm text-stone-500">
+                <input type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setParams({ from: e.target.value || null })} className={control} aria-label="From date" />
+                to
+                <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setParams({ to: e.target.value || null })} className={control} aria-label="To date" />
+              </span>
+            )}
             <select value={sort} onChange={(e) => setParams({ sort: e.target.value === "updated" ? null : e.target.value })} className={control}>
               {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>Sort: {v}</option>)}
             </select>
