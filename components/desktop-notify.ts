@@ -42,9 +42,9 @@ export function disableDesktop() {
   store("off");
 }
 
-/** Shows a desktop notification if they're on. Returns whether one was shown. */
+/** Shows a desktop notification if they're on. Returns the notification (or null when off/failed). */
 export function desktopNotify({ title, body, href, tag }: { title: string; body?: string | null; href: string; tag: string }) {
-  if (desktopState() !== "on") return false;
+  if (desktopState() !== "on") return null;
   try {
     const n = new Notification(title, { body: body ? `“${body}”` : undefined, tag, icon: "/favicon.ico" });
     n.onclick = () => {
@@ -52,9 +52,9 @@ export function desktopNotify({ title, body, href, tag }: { title: string; body?
       window.location.href = href;
       n.close();
     };
-    return true;
+    return n;
   } catch {
-    return false;
+    return null;
   }
 }
 
