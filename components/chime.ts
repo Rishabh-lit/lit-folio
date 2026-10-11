@@ -1,41 +1,80 @@
 "use client";
 
-/** A soft two-note chime made with the Web Audio API (no sound file). Browsers only allow sound after the
- *  person has interacted with the page, so the audio context is unlocked on the first click or key press. */
+/** A soft two-note chime made with the Web Audio API (no sound file).
+ *
+ *  Browsers only allow sound after the person has interacted with the page, and may pause audio later
+ *  (sleep, headphones, long-idle tabs, Safari "interrupted"). So:
+ *  - the audio context is created and resumed inside a real click/key/touch, on every interaction (cheap);
+ *  - a chime that can't play right now is kept and played on the next interaction within a minute;
+ *  - `soundBlocked()` tells the UI to show a "click to turn on sound" hint. */
 let ctx: AudioContext | null = null;
+let pendingSince = 0;
+const listeners = new Set<() => void>();
 
-function context() {
-  if (typeof window === "undefined") return null;
-  ctx ??= new AudioContext();
+const notify = () => listeners.forEach((fn) => fn());
+
+function running() {
+  return ctx?.state === "running";
+}
+
+/** True when the browser hasn't allowed sound yet (needs a click on the page). */
+export function soundBlocked() {
+  return !running();
+}
+
+/** Subscribe to changes of `soundBlocked()`. */
+export function onSoundState(fn: () => void) {
+  listeners.add(fn);
+  return () => { listeners.delete(fn); };
+}
+
+function play(ac: AudioContext) {
+  const start = ac.currentTime + 0.02;
+  [880, 1318.5].forEach((freq, i) => {
+    const t = start + i * 0.13;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(0.12, t + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+    osc.connect(gain).connect(ac.destination);
+    osc.start(t);
+    osc.stop(t + 0.5);
+  });
+}
+
+function create() {
+  ctx = new AudioContext();
+  ctx.addEventListener("statechange", notify);
   return ctx;
 }
 
 if (typeof window !== "undefined") {
-  const unlock = () => { void context()?.resume(); };
-  window.addEventListener("pointerdown", unlock, { once: true, capture: true });
-  window.addEventListener("keydown", unlock, { once: true, capture: true });
+  const unlock = async () => {
+    try {
+      const ac = ctx ?? create();
+      if (ac.state !== "running") await ac.resume();
+      if (running() && pendingSince && Date.now() - pendingSince < 60_000) play(ac);
+      pendingSince = 0;
+    } catch {
+      // still blocked; try again on the next interaction
+    }
+    notify();
+  };
+  for (const type of ["pointerdown", "keydown", "touchstart"]) window.addEventListener(type, unlock, { capture: true, passive: true });
 }
 
-export function chime() {
+export async function chime() {
   try {
-    const ac = context();
-    if (!ac) return;
-    if (ac.state === "suspended") void ac.resume();
-    const start = ac.currentTime + 0.02;
-    [880, 1318.5].forEach((freq, i) => {
-      const t = start + i * 0.13;
-      const osc = ac.createOscillator();
-      const gain = ac.createGain();
-      osc.type = "sine";
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(0.12, t + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
-      osc.connect(gain).connect(ac.destination);
-      osc.start(t);
-      osc.stop(t + 0.5);
-    });
+    // Without an earlier click a new context starts suspended; it's resumed on the next interaction.
+    const ac = ctx ?? create();
+    if (ac.state !== "running") await ac.resume().catch(() => {});
+    if (running()) play(ac);
+    else pendingSince = Date.now();
   } catch {
     // sound is a nice-to-have; never break the page over it
   }
+  notify();
 }

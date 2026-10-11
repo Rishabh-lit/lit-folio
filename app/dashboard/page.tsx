@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { accessiblePages, getViewer, ownerEmails } from "@/lib/auth";
 import { Tree } from "@/lib/sharing";
 import { getActivity } from "@/lib/activity";
+import { isTestSite } from "@/lib/test-data";
 import { sql } from "@/lib/db";
 import { listTemplates } from "@/lib/render";
 import { DashboardApp, type ClientItem, type FolderItem, type PageItem } from "./DashboardApp";
@@ -87,6 +88,7 @@ export default async function Dashboard() {
         peopleCount={counts.people}
         teamCount={counts.team}
         manage={manage}
+        testSite={viewer.isAdmin && isTestSite()}
         pages={pages.map((p) => ({ ...p, updated_at: new Date(p.updated_at).toISOString(), created_at: new Date(p.created_at).toISOString() }))}
         clients={clients}
         folders={folders}
