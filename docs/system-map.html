@@ -154,9 +154,9 @@
         <span class="link-name">Vercel project lit-folio</span>
         <span class="link-desc">Deployments, domains, settings</span>
       </a>
-      <a class="link" href="https://github.com/Rishabh-lit/pageproof-pages" target="_blank" rel="noopener">
+      <a class="link" href="https://github.com/Rishabh-lit/lit-folio-pages-archive" target="_blank" rel="noopener">
         <span class="link-kind">GitHub repo · archived</span>
-        <span class="link-name">Rishabh-lit/pageproof-pages</span>
+        <span class="link-name">Rishabh-lit/lit-folio-pages-archive</span>
         <span class="link-desc">Read-only history of the old design repo</span>
       </a>
     </div>
@@ -184,7 +184,7 @@ flowchart LR
 </pre>
     </div>
     <div class="notes">
-      <div class="note"><h3>Designs and code together</h3><p>Page designs sit in <code>library/</code> inside the app repo. The old separate <code>pageproof-pages</code> repo is archived.</p></div>
+      <div class="note"><h3>Designs and code together</h3><p>Page designs sit in <code>library/</code> inside the app repo. The old separate pages repo is archived as <code>lit-folio-pages-archive</code>.</p></div>
       <div class="note"><h3>Two databases</h3><p>Previews and local testing use the <code>dev</code> copy. Only the live site touches live data, and the app refuses to mix them up.</p></div>
       <div class="note"><h3>Region</h3><p>Database and servers stay in US-East, close to your mostly US-based clients.</p></div>
     </div>
@@ -312,7 +312,7 @@ flowchart TD
         <thead><tr><th>Where</th><th>Address</th><th>Database</th><th>Who sees it</th><th>Updated when</th></tr></thead>
         <tbody>
           <tr><td>Local</td><td class="mono">localhost:3000</td><td>Neon <span class="mono">dev</span></td><td>Only you, on your computer</td><td>Optional, mainly for building</td></tr>
-          <tr><td>Review</td><td class="mono">lit-folio-review.vercel.app</td><td>Neon <span class="mono">dev</span></td><td>Anyone with the link (hidden from search engines)</td><td>Every merge into <span class="mono">review</span></td></tr>
+          <tr><td>Review</td><td class="mono">lit-folio-review.vercel.app</td><td>Neon <span class="mono">dev</span></td><td>Private: open while signed in to Vercel (also hidden from search engines)</td><td>Every merge into <span class="mono">review</span></td></tr>
           <tr><td>Live</td><td class="mono">lit-folio.vercel.app</td><td>Neon <span class="mono">main</span> (live)</td><td>Everyone with the link</td><td>Only when you merge review into main</td></tr>
         </tbody>
       </table>

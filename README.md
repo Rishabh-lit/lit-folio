@@ -34,7 +34,7 @@ Nobody merges into `main` or deploys to production without the owner's OK.
 | Site | Address | Database |
 |---|---|---|
 | Live | `https://lit-folio.vercel.app` | Neon `main` (live) |
-| Review | `https://lit-folio-review.vercel.app` (the `review` branch) | Neon `dev` (test copy) |
+| Review | `https://lit-folio-review.vercel.app` (the `review` branch; private — sign in to Vercel) | Neon `dev` (test copy) |
 | Any other branch | `lit-folio-git-<branch>-rishabh-lit.vercel.app` (private) | Neon `dev` |
 
 Both sites use the same paths:
