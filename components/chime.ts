@@ -6,7 +6,8 @@
  *  (sleep, headphones, long-idle tabs, Safari "interrupted"). So:
  *  - the audio context is created and resumed inside a real click/key/touch, on every interaction (cheap);
  *  - a chime that can't play right now is kept and played on the next interaction within a minute;
- *  - `soundBlocked()` tells the UI to show a "click to turn on sound" hint. */
+ *  - `soundBlocked()` is true only when a chime was actually missed, so the UI can say "click to hear it";
+ *  - on page load we try to start audio right away (some browsers allow it for sites you use often). */
 let ctx: AudioContext | null = null;
 let pendingSince = 0;
 const listeners = new Set<() => void>();
@@ -17,9 +18,9 @@ function running() {
   return ctx?.state === "running";
 }
 
-/** True when the browser hasn't allowed sound yet (needs a click on the page). */
+/** True when a chime couldn't play because the browser hasn't allowed sound yet (needs one click). */
 export function soundBlocked() {
-  return !running();
+  return pendingSince > 0 && !running();
 }
 
 /** Subscribe to changes of `soundBlocked()`. */
@@ -64,6 +65,12 @@ if (typeof window !== "undefined") {
     notify();
   };
   for (const type of ["pointerdown", "keydown", "touchstart"]) window.addEventListener(type, unlock, { capture: true, passive: true });
+  // Try to start audio straight away; browsers that require a click simply keep it paused until then.
+  try {
+    void create().resume().catch(() => {});
+  } catch {
+    // no Web Audio support
+  }
 }
 
 export async function chime() {
@@ -71,8 +78,12 @@ export async function chime() {
     // Without an earlier click a new context starts suspended; it's resumed on the next interaction.
     const ac = ctx ?? create();
     if (ac.state !== "running") await ac.resume().catch(() => {});
-    if (running()) play(ac);
-    else pendingSince = Date.now();
+    if (running()) {
+      play(ac);
+      pendingSince = 0;
+    } else {
+      pendingSince = Date.now();
+    }
   } catch {
     // sound is a nice-to-have; never break the page over it
   }

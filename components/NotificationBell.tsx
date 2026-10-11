@@ -103,7 +103,7 @@ export function NotificationBell({ currentPageId }: { currentPageId?: string } =
           <path d="M8.3 16a1.8 1.8 0 0 0 3.4 0" strokeLinecap="round" />
         </svg>
         {soundOn && blocked && (
-          <span className="absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full bg-white text-[9px] ring-1 ring-stone-200" title="Sound is paused by the browser — click anywhere on the page to turn it on">🔇</span>
+          <span className="absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full bg-white text-[9px] ring-1 ring-stone-200" title="A notification sound was blocked by the browser — click anywhere on the page to hear it">🔇</span>
         )}
         {unread > 0 && (
           <span className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white ring-2 ring-white">
@@ -141,7 +141,7 @@ export function NotificationBell({ currentPageId }: { currentPageId?: string } =
             ))}
           </ul>
           {soundOn && blocked && (
-            <p className="border-t border-stone-100 bg-amber-50 px-4 py-2 text-xs text-amber-800">🔇 Sound is paused by your browser. Click anywhere on the page to turn it on.</p>
+            <p className="border-t border-stone-100 bg-amber-50 px-4 py-2 text-xs text-amber-800">🔇 Your browser blocked a notification sound. Click anywhere on the page to hear it — sound then stays on.</p>
           )}
           <Link href="/dashboard/settings" onClick={() => setOpen(false)} className="block border-t border-stone-100 px-4 py-2.5 text-center text-xs font-medium text-stone-500 hover:bg-stone-50 hover:text-stone-900">
             Notification settings
