@@ -17,6 +17,14 @@
   isn't muted.
 - Opening a page counts as seeing its activity. Approval requests only go to people who can approve.
 
+## Desktop notifications (optional, per browser)
+- Notification settings → **Turn on desktop notifications** → click **Allow** in the browser prompt.
+- When Lit Folio is open but you're not looking at it (another tab, another app, minimised), new activity
+  shows as the computer's own notification **with its system sound** — even if the tab was never clicked.
+  Clicking it opens the page. While you're looking at Lit Folio, the in-app pop-up and chime are used instead.
+- Needs the Lit Folio tab open somewhere (background is fine); nothing arrives if the browser is closed.
+- Mac: System Settings → Notifications → your browser → Allow notifications + Play sound. Focus mode hides them.
+
 ## Email (Resend)
 - **Instantly** (default): one email per comment, reply, approval request, approval, or new version.
 - **Daily summary**: one email at **9 AM India** (03:30 UTC, may run up to ~1 h later on the free plan).
@@ -27,4 +35,4 @@
 
 ## Settings
 Each person: bell → **Notification settings** (`/dashboard/settings`): pop-ups on/off, sound on/off,
-email instant / daily / off, and **Send me a test email**. Defaults: pop-ups on, sound on, instant.
+email instant / daily / off, **Send me a test email**, and desktop notifications on/off (+ test). Defaults: pop-ups on, sound on, instant.
