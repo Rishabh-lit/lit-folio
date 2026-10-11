@@ -32,8 +32,8 @@ const FILTERS: Record<Filter, string> = { all: "All pages", pending: "Awaiting a
 const control = "rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-stone-900";
 const field = `w-full ${control}`;
 
-export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
-  isAdmin: boolean; pages: PageItem[]; clients: ClientItem[]; folders: FolderItem[]; templates: TemplateItem[];
+export function DashboardApp({ isAdmin, peopleCount, pages, clients, folders, templates }: {
+  isAdmin: boolean; peopleCount: number; pages: PageItem[]; clients: ClientItem[]; folders: FolderItem[]; templates: TemplateItem[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -223,9 +223,25 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
     </nav>
   );
 
+  const adminLinks = isAdmin && (
+    <div className="border-t border-stone-200 p-3 text-sm">
+      <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-stone-400">Admin</div>
+      <Link href="/dashboard/access" className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-stone-700 hover:bg-stone-100 hover:text-stone-900">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-4 w-4 text-stone-500" aria-hidden>
+          <circle cx="7.5" cy="7" r="3" /><path d="M2 16.5c.6-2.8 2.8-4.5 5.5-4.5s4.9 1.7 5.5 4.5" /><path d="M13 4.2a3 3 0 0 1 0 5.6M15 12.4c1.5.6 2.6 2 3 4.1" />
+        </svg>
+        Access
+        <span className="ml-auto text-xs text-stone-400">{peopleCount} {peopleCount === 1 ? "person" : "people"}</span>
+      </Link>
+    </div>
+  );
+
   return (
     <div className="flex min-h-0 flex-1">
-      <aside className="hidden w-72 shrink-0 overflow-y-auto border-r border-stone-200 bg-white md:block">{sidebar}</aside>
+      <aside className="hidden w-72 shrink-0 flex-col border-r border-stone-200 bg-white md:flex">
+        <div className="min-h-0 flex-1 overflow-y-auto">{sidebar}</div>
+        {adminLinks}
+      </aside>
 
       <main className="min-w-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
@@ -247,9 +263,6 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
                 </span>
               ))}
             </div>
-            {isAdmin && (
-              <Link href="/dashboard/people" className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium hover:bg-stone-50">People</Link>
-            )}
             {isAdmin && scopeClient && (
               <Link href={folderId ? `/dashboard/folders/${folderId}` : `/dashboard/clients/${scopeClient.id}`} className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium hover:bg-stone-50">
                 {folderId ? "Share folder" : "Share client"}
@@ -268,7 +281,7 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
             )}
           </div>
 
-          {browseOpen && <div className="mt-3 rounded-xl border border-stone-200 bg-white md:hidden">{sidebar}</div>}
+          {browseOpen && <div className="mt-3 rounded-xl border border-stone-200 bg-white md:hidden">{sidebar}{adminLinks}</div>}
 
           {/* toolbar */}
           <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -377,10 +390,10 @@ function Menu({ id, open, setMenu, items }: { id: string; open: boolean; setMenu
         ⋯
       </button>
       {open && (
-        <div className="absolute right-0 z-30 mt-1 w-44 overflow-hidden rounded-lg border border-stone-200 bg-white py-1 text-sm shadow-lg">
+        <div className="absolute right-0 z-30 mt-1 w-44 overflow-hidden rounded-lg border border-stone-200 bg-white py-1 text-sm text-stone-800 shadow-lg">
           {items.map(([label, fn]) => (
             <button key={label} onClick={() => { setMenu(null); fn(); }}
-              className={`block w-full px-3 py-1.5 text-left hover:bg-stone-50 ${label.startsWith("Delete") ? "text-red-600" : ""}`}>
+              className={`block w-full px-3 py-1.5 text-left hover:bg-stone-100 ${label.startsWith("Delete") ? "text-red-600" : ""}`}>
               {label}
             </button>
           ))}

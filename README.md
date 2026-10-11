@@ -62,7 +62,7 @@ Invite people by email as **can comment** or **can edit content** (never the des
 | A whole client | client menu → **Share client** | every page of that client, including pages added later |
 
 The strongest invitation wins (editor over commenter). Moving a page out of a shared folder takes it out of
-that share; deleting a folder removes its share. **Dashboard → People** lists everyone with what they can
+that share; deleting a folder removes its share. **Admin → Access** (bottom-left of the dashboard) lists everyone with what they can
 open, filterable by email and client, and removes access per item or from everything at once (an
 unaccepted invitation email is cancelled when someone has nothing left).
 

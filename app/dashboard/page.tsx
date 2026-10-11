@@ -49,12 +49,17 @@ export default async function Dashboard() {
     folders = all.filter((f) => keep.has(f.id)).sort((a, b) => a.name.localeCompare(b.name));
   }
 
+  const peopleCount = viewer.isAdmin
+    ? Number((await sql`SELECT count(*) AS n FROM (SELECT email FROM members UNION SELECT email FROM folder_members) e`)[0].n)
+    : 0;
+
   return (
     <div className="flex h-dvh flex-col">
       <TopBar wide />
       <Suspense>
       <DashboardApp
         isAdmin={viewer.isAdmin}
+        peopleCount={peopleCount}
         pages={pages.map((p) => ({ ...p, updated_at: new Date(p.updated_at).toISOString(), created_at: new Date(p.created_at).toISOString() }))}
         clients={clients}
         folders={folders}

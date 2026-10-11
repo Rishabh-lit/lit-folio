@@ -215,7 +215,7 @@ async function revokeIfNoAccess(email: string) {
 }
 
 const revalidateSharing = (...paths: string[]) => {
-  for (const path of ["/dashboard/people", ...paths]) revalidatePath(path);
+  for (const path of ["/dashboard/access", ...paths]) revalidatePath(path);
 };
 
 export async function inviteMemberAction(_prev: FormState, formData: FormData): Promise<FormState> {
