@@ -23,6 +23,9 @@ Moving a page out of a shared folder removes it from that share; deleting a fold
 - **Client access**: everyone invited (not the team), one row per person; click to see/remove items or
   "Remove from everything". Filter by email or client.
 - **Team**: add people as Admin or Team member, assign clients/folders/pages, switch role, remove from team.
+  A team person's row also lists any **invitations sent with Share** ("Also invited with Share"), with Remove,
+  because those are separate from team access and stay until removed. Client access tags such people **Team**.
+- **Refresh test data** (review site only): copies live data into the review site's test database.
 
 ## Signing in
 - People sign in at the dashboard link with the **exact invited email**.

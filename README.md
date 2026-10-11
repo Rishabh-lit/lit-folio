@@ -65,7 +65,8 @@ Invite people by email as **can comment** or **can edit content** (never the des
 The strongest invitation wins (editor over commenter). Moving a page out of a shared folder takes it out of
 that share; deleting a folder removes its share. **Admin → Client access** (bottom-left of the dashboard) lists everyone with what they can
 open, filterable by email and client, and removes access per item or from everything at once (an
-unaccepted invitation email is cancelled when someone has nothing left).
+unaccepted invitation email is cancelled when someone has nothing left). On the **review site**, **Admin →
+Refresh test data** copies all live data into the test database (`lib/test-data.ts`; reads live only).
 
 ## Team
 

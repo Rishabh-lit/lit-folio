@@ -28,4 +28,8 @@
   Every publish creates a new version; older versions can be restored.
 
 ## Refreshing test data
-`npm run db:refresh-dev` copies the live data into the test database (only ever touches `dev`).
+Live and review have separate databases on purpose: changes on one never appear on the other.
+To bring the review site in step with live (e.g. after removing someone's access on live):
+- **Review site → Admin → Refresh test data** → button (admins only). Copies everything from live into the
+  test database in one go; live is only read. Anything tried only on review is replaced.
+- Or from this computer: `npm run db:refresh-dev`.

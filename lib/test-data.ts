@@ -1,0 +1,47 @@
+import "server-only";
+import { neon } from "@neondatabase/serverless";
+
+/** Every app table, parents before children. A table missing from this list stops the refresh, so new
+ *  tables are never silently left out. */
+const TABLES = [
+  "clients", "folders", "pages", "versions", "drafts", "comments",
+  "members", "folder_members", "team", "redirects", "page_seen", "notification_state",
+] as const;
+
+const host = (url: string) => new URL(url.replace(/^postgres(ql)?:/, "http:")).hostname.replace("-pooler", "");
+
+/** The review site (a Vercel preview) is the only place the "Refresh test data" button works. */
+export const isTestSite = () => process.env.VERCEL_ENV === "preview";
+
+/** Replaces all data in the test database (Neon dev) with a copy of the live database.
+ *  Reads only from live (DATABASE_URL); writes only to test (DATABASE_URL_PREVIEW). */
+export async function copyLiveToTest(): Promise<{ rows: Record<string, number> }> {
+  if (!isTestSite()) throw new Error("Test data can only be refreshed from the review site");
+  const liveUrl = process.env.DATABASE_URL;
+  const testUrl = process.env.DATABASE_URL_PREVIEW;
+  if (!liveUrl || !testUrl) throw new Error("Database settings missing");
+  if (host(liveUrl) === host(testUrl)) throw new Error("Test and live databases are the same — refusing");
+
+  const live = neon(liveUrl);
+  const test = neon(testUrl);
+
+  const tables = (await test.query(`SELECT tablename FROM pg_tables WHERE schemaname = 'public'`)).map((r) => r.tablename as string);
+  const unknown = tables.filter((t) => !(TABLES as readonly string[]).includes(t));
+  if (unknown.length) throw new Error(`Refresh doesn't know these tables yet: ${unknown.join(", ")}`);
+
+  // Read everything from live as JSON (one read-only query per table).
+  const data: Record<string, string> = {};
+  const rows: Record<string, number> = {};
+  for (const t of TABLES) {
+    const [r] = await live.query(`SELECT coalesce(json_agg(x), '[]'::json)::text AS rows, count(*)::int AS n FROM ${t} x`);
+    data[t] = r.rows;
+    rows[t] = r.n;
+  }
+
+  // Replace the test data in one transaction: all or nothing.
+  await test.transaction([
+    test.query(`TRUNCATE ${TABLES.join(", ")} CASCADE`),
+    ...TABLES.map((t) => test.query(`INSERT INTO ${t} SELECT * FROM json_populate_recordset(NULL::${t}, $1::json)`, [data[t]])),
+  ]);
+  return { rows };
+}

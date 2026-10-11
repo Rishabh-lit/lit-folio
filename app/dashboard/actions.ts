@@ -216,7 +216,7 @@ async function revokeIfNoAccess(email: string) {
 }
 
 const revalidateSharing = (...paths: string[]) => {
-  for (const path of ["/dashboard/access", ...paths]) revalidatePath(path);
+  for (const path of ["/dashboard/access", "/dashboard/team", ...paths]) revalidatePath(path);
 };
 
 /** Signed-in viewer who may share this page / folder / client: admins anywhere, team members in their scope. */
@@ -386,5 +386,6 @@ export async function removeTeamMemberAction(formData: FormData) {
   await sql`DELETE FROM folder_members WHERE email = ${email} AND role = 'team'`;
   await revokeIfNoAccess(email);
   revalidatePath("/dashboard/team");
+  revalidatePath("/dashboard/access");
   revalidatePath("/dashboard");
 }

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getViewer, ownerEmails } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { listGrants, Tree, type Grant } from "@/lib/sharing";
+import { listGrants, ROLE_LABEL, Tree, type Grant } from "@/lib/sharing";
 import { removeGroupMemberAction, removeMemberAction, removeTeamMemberAction, setTeamRoleAction } from "../actions";
 import { AddTeamForm, AssignScopeForm, ConfirmButton, type ScopeOption } from "../forms";
 import { TopBar, timeAgo } from "../ui";
@@ -34,7 +34,12 @@ export default async function TeamPage() {
     ...pages.map((p) => ({ value: `page:${p.id}`, label: [clientName.get(p.client_id), ...tree.names(p.folder_id), p.title].join(" › "), group: "Page" as const })),
   ];
   const assigned = new Map<string, Grant[]>();
-  for (const g of grants) if (g.role === "team") assigned.set(g.email, [...(assigned.get(g.email) ?? []), g]);
+  // Other invitations the same person has (sent with Share, like a client's) — shown here too so nothing is hidden.
+  const invited = new Map<string, Grant[]>();
+  for (const g of grants) {
+    const map = g.role === "team" ? assigned : invited;
+    map.set(g.email, [...(map.get(g.email) ?? []), g]);
+  }
 
   return (
     <div className="min-h-screen">
@@ -69,16 +74,18 @@ export default async function TeamPage() {
 
           {team.map((m) => {
             const list = assigned.get(m.email) ?? [];
+            const extra = invited.get(m.email) ?? [];
             const pageCount = new Set(list.flatMap((g) => g.pageIds)).size;
-            const summary = m.role === "admin" ? "Everything"
+            const extraPages = new Set(extra.flatMap((g) => g.pageIds)).size;
+            const summary = (m.role === "admin" ? "Everything"
               : list.length ? `${(["client", "folder", "page"] as const).map((k) => [k, list.filter((g) => g.kind === k).length] as const).filter(([, n]) => n).map(([k, n]) => plural(n, k)).join(" · ")} · ${plural(pageCount, "page")}`
-              : "Nothing yet";
+              : "No team access") + (m.role === "member" && extra.length ? ` · +${plural(extraPages, "page")} via Share` : "");
             return (
               <details key={m.email} className="group border-b border-stone-100 last:border-b-0">
                 <summary className={`grid cursor-pointer list-none grid-cols-1 items-center gap-x-4 gap-y-1 px-4 py-3 text-sm hover:bg-stone-50 ${columns} [&::-webkit-details-marker]:hidden`}>
                   <Person email={m.email} you={m.email === viewer.email} />
                   <span><Badge tone={m.role === "admin" ? "dark" : "light"}>{m.role === "admin" ? "Admin" : "Team member"}</Badge></span>
-                  <span className={`truncate ${list.length || m.role === "admin" ? "text-stone-500" : "text-amber-700"}`}>{summary}</span>
+                  <span className={`truncate ${list.length || m.role === "admin" ? "text-stone-500" : "text-amber-700"}`} title={summary}>{summary}</span>
                   <span className="text-xs text-stone-500">{timeAgo(new Date(m.created_at).toISOString())}</span>
                   <span className="hidden text-stone-400 transition-transform group-open:rotate-90 sm:block">›</span>
                 </summary>
@@ -106,6 +113,29 @@ export default async function TeamPage() {
                       )}
                       <AssignScopeForm email={m.email} options={options} />
                     </>
+                  )}
+                  {extra.length > 0 && (
+                    <div>
+                      <h3 className="text-xs font-medium uppercase tracking-wider text-stone-400">Also invited with Share</h3>
+                      <p className="text-xs text-stone-500">Separate from team access — these stay until removed here or in Client access.</p>
+                      <ul className="mt-1 divide-y divide-stone-200/70">
+                        {extra.map((g) => (
+                          <li key={g.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-sm">
+                            <span className="w-24 shrink-0 text-xs text-stone-400">{KIND[g.kind]}</span>
+                            <span className="min-w-0 flex-1 truncate" title={g.label}>
+                              {g.label}
+                              {g.kind !== "page" && <span className="text-stone-400"> · {plural(g.pageIds.length, "page")}</span>}
+                            </span>
+                            <span className="w-32 text-stone-500">{ROLE_LABEL[g.role]}</span>
+                            <form action={g.kind === "page" ? removeMemberAction : removeGroupMemberAction}>
+                              <input type="hidden" name="memberId" value={g.id} />
+                              {g.kind === "page" && <input type="hidden" name="pageId" value={g.targetId!} />}
+                              <button className="rounded-md px-2 py-1 text-stone-500 hover:bg-red-50 hover:text-red-600">Remove</button>
+                            </form>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
                   <div className="flex flex-wrap justify-end gap-2">
                     <form action={setTeamRoleAction}>

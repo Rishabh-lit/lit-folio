@@ -23,6 +23,7 @@ export default async function AccessPage({ searchParams }: PageProps<"/dashboard
   const q = (typeof sp.q === "string" ? sp.q : "").trim().toLowerCase();
   const clientId = typeof sp.client === "string" && /^[0-9a-f-]{36}$/i.test(sp.client) ? sp.client : null;
   const clients = await sql`SELECT id, name FROM clients ORDER BY lower(name)`;
+  const teamEmails = new Set((await sql`SELECT email FROM team`).map((r) => r.email as string));
   const grants = (await listGrants({ clientId })).filter((g) => g.role !== "team" && (!q || g.email.includes(q)));
 
   const people = new Map<string, Grant[]>();
@@ -71,6 +72,7 @@ export default async function AccessPage({ searchParams }: PageProps<"/dashboard
                   <span className="flex min-w-0 items-center gap-3">
                     <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-stone-100 text-xs font-semibold uppercase text-stone-600">{email[0]}</span>
                     <span className="truncate font-medium">{email}</span>
+                    {teamEmails.has(email) && <Link href="/dashboard/team" className="shrink-0 rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-600 hover:bg-stone-200" title="Also on your team — see Team for their team access">Team</Link>}
                   </span>
                   <span className="truncate text-stone-500">{counts.join(" · ")}</span>
                   <span className="text-stone-500">{plural(pageCount, "page")}</span>

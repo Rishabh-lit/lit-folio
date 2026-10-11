@@ -55,8 +55,8 @@ const FILTERS: Record<Filter, string> = { all: "All pages", new: "New activity",
 const control = "rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-stone-900";
 const field = `w-full ${control}`;
 
-export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, pages, clients, folders, templates }: {
-  isAdmin: boolean; peopleCount: number; teamCount: number; manage: { clients: string[]; folders: string[] };
+export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, testSite = false, pages, clients, folders, templates }: {
+  isAdmin: boolean; peopleCount: number; teamCount: number; manage: { clients: string[]; folders: string[] }; testSite?: boolean;
   pages: PageItem[]; clients: ClientItem[]; folders: FolderItem[]; templates: TemplateItem[];
 }) {
   const router = useRouter();
@@ -277,6 +277,15 @@ export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, pages, c
         Team
         <span className="ml-auto text-xs text-stone-400">{teamCount}</span>
       </Link>
+      {testSite && (
+        <Link href="/dashboard/test-data" className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-stone-700 hover:bg-stone-100 hover:text-stone-900">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-4 w-4 text-stone-500" aria-hidden>
+            <path d="M16 10a6 6 0 1 1-1.8-4.3M16 3.5v3h-3" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          Refresh test data
+          <span className="ml-auto rounded bg-amber-100 px-1.5 text-[10px] font-semibold uppercase text-amber-800">Review</span>
+        </Link>
+      )}
     </div>
   );
 
