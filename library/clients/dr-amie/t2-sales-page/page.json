@@ -10,5 +10,32 @@
     "node": "5659:2"
   },
   "originals": null,
-  "notes": "Desktop frame only in Figma; tablet/mobile layouts designed in code."
+  "notes": "Desktop frame only in Figma; tablet/mobile layouts designed in code.",
+  "review": {
+    "status": "answered",
+    "date": "2026-10-01",
+    "note": "Reviewed retroactively — questions were asked after the build.",
+    "questions": [
+      {
+        "q": "The design shows 6 carousel dots but only 2 testimonials — are there 4 more?",
+        "answer": "Owner: ignore for now (2026-10-01)."
+      },
+      {
+        "q": "Card 2 headline repeats card 1 ('LOST 40 LBS IN 14 WEEKS') — placeholder?",
+        "answer": "Owner: ignore for now (2026-10-01)."
+      },
+      {
+        "q": "Where should 'See the new formula' link?",
+        "answer": "Owner: ignore for now — scrolls to the 'We rebuilt the capsule' section (2026-10-01)."
+      },
+      {
+        "q": "Footnote text for the asterisk in 'Every single finisher lost weight.*'?",
+        "answer": "Owner: ignore for now (2026-10-01)."
+      },
+      {
+        "q": "Convert the 8.9 MB of PNG photos to WebP?",
+        "answer": "Owner: yes (2026-10-01). Done: 9.1 MB → 0.33 MB."
+      }
+    ]
+  }
 }

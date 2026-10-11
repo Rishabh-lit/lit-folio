@@ -10,5 +10,28 @@
     "node": "955:2"
   },
   "originals": null,
-  "notes": "Open questions: goal-to-product mapping, pagination (pages 2-4), real product/quiz links, mobile 1 vs 2 columns."
+  "notes": "Open questions: goal-to-product mapping, pagination (pages 2-4), real product/quiz links, mobile 1 vs 2 columns.",
+  "review": {
+    "status": "sent",
+    "date": "2026-10-06",
+    "note": "Reviewed retroactively — questions were asked after the build; waiting for answers.",
+    "questions": [
+      {
+        "q": "Which products belong to each goal (Weight, Thyroid, Hormone, Gut, Immune, Sleep & Mood)? Current mapping is a guess.",
+        "answer": null
+      },
+      {
+        "q": "Pagination shows pages 1–4 but there are 11 products — remove it, or are there more products?",
+        "answer": null
+      },
+      {
+        "q": "Real URLs for Shop Now, product images and Start Quiz?",
+        "answer": null
+      },
+      {
+        "q": "Phones: 1 product per row (current) or 2 smaller cards per row?",
+        "answer": null
+      }
+    ]
+  }
 }

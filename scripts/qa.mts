@@ -48,6 +48,21 @@ try {
   else if (card.clientSlug !== clientSlug || card.pageSlug !== pageSlug) record("WARN", "page.json", `clientSlug/pageSlug don't match the folder (${target})`);
   else record("PASS", "page.json", `template "${card.template}", status ${card.status}`);
   if (!card.figma) record("WARN", "page.json", "no Figma link recorded");
+
+  // Figma review gate: new pages must have the review answered before they're built.
+  type Review = { status?: string; date?: string; questions?: { q: string; answer: string | null }[] };
+  const review = card.review as Review | undefined;
+  const isNew = ["intake", "building", "in-review"].includes(String(card.status));
+  const open = (review?.questions ?? []).filter((x) => !x.answer).length;
+  if (review?.status === "not-needed") {
+    record(card.figma ? "WARN" : "PASS", "Figma review", card.figma ? "marked not-needed, but the page has a Figma link" : "not needed (no Figma design)");
+  } else if (!review) {
+    record(card.figma && isNew ? "FAIL" : "WARN", "Figma review", "none recorded — send the FIGMA_REVIEW.md report and record the answers before building");
+  } else if (review.status !== "answered" || open) {
+    record(isNew ? "FAIL" : "WARN", "Figma review", `${open} unanswered question(s) (status ${review.status ?? "?"}${review.date ? `, ${review.date}` : ""})`);
+  } else {
+    record("PASS", "Figma review", `answered${review.date ? ` (${review.date})` : ""} · ${review.questions?.length ?? 0} question(s)`);
+  }
 } catch (err) {
   record("FAIL", "page.json", `missing or invalid: ${(err as Error).message}`);
 }

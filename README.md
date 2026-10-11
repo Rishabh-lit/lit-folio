@@ -21,9 +21,11 @@ npm run dev            # syncs designs from library/, then starts http://localho
 
 ## How a page goes live
 
-1. Build the page in `library/clients/<client>/<page>/` on a branch (`page/<client>-<page>`) and run `npm run qa`.
-2. Push the branch → Vercel builds a **private preview** (uses the Neon `dev` database) → review it there.
-3. Open a pull request. **The owner merging it into `main` is the approval** — that deploys the live site.
+1. **Figma review first:** send the owner the report from [library/FIGMA_REVIEW.md](library/FIGMA_REVIEW.md) and wait for
+   answers; record them in the page's `page.json` (`review`). QA fails a new page whose review isn't answered.
+2. Build the page in `library/clients/<client>/<page>/` on a branch (`page/<client>-<page>`) and run `npm run qa`.
+3. Push the branch → Vercel builds a **private preview** (uses the Neon `dev` database) → review it there.
+4. Open a pull request. **The owner merging it into `main` is the approval** — that deploys the live site.
 
 Nobody merges or deploys to production without the owner's OK.
 
