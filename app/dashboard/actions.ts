@@ -7,6 +7,7 @@ import { sql } from "@/lib/db";
 import { getViewer, HttpError } from "@/lib/auth";
 import { createPage } from "@/lib/pages";
 import { slugify, slugProblem } from "@/lib/slugs";
+import { pagePath } from "@/lib/serve-page";
 
 async function requireAdmin() {
   const viewer = await getViewer();
@@ -84,19 +85,40 @@ export async function deleteClientAction(id: string) {
 }
 
 // ---- folders -------------------------------------------------------------------------------
-export async function createFolderAction(clientId: string, parentId: string | null, name: string) {
+/** Validates a folder URL name and makes sure no sibling folder (same client and parent) uses it. */
+async function folderSlug(raw: string, name: string, clientId: string, parentId: string | null, exceptId: string | null) {
+  const slug = slugify(raw || name);
+  const problem = slugProblem(slug, "page");
+  if (problem) throw new HttpError(400, problem);
+  const [other] = await sql`
+    SELECT 1 FROM folders WHERE client_id = ${clientId} AND parent_id IS NOT DISTINCT FROM ${parentId}
+      AND slug = ${slug} AND id IS DISTINCT FROM ${exceptId}`;
+  if (other) throw new HttpError(409, `Another folder here already uses “${slug}”`);
+  return slug;
+}
+
+export async function createFolderAction(clientId: string, parentId: string | null, name: string, slug = "") {
   return adminAction(async () => {
     if (parentId && !(await sql`SELECT 1 FROM folders WHERE id = ${parentId} AND client_id = ${clientId}`).length) {
       throw new HttpError(400, "Parent folder not found");
     }
-    const [row] = await sql`INSERT INTO folders (client_id, parent_id, name) VALUES (${clientId}, ${parentId}, ${cleanName(name)}) RETURNING id`;
+    const clean = cleanName(name);
+    const [row] = await sql`
+      INSERT INTO folders (client_id, parent_id, name, slug)
+      VALUES (${clientId}, ${parentId}, ${clean}, ${await folderSlug(slug, clean, clientId, parentId, null)}) RETURNING id`;
     return { id: row.id };
   });
 }
 
-export async function renameFolderAction(id: string, name: string) {
+/** Renames a folder. Changing its URL name changes the addresses of pages inside; old addresses still
+ *  resolve because a page's last address segment identifies it. */
+export async function renameFolderAction(id: string, name: string, slug = "") {
   return adminAction(async () => {
-    await sql`UPDATE folders SET name = ${cleanName(name)} WHERE id = ${id}`;
+    const [folder] = await sql`SELECT client_id, parent_id, slug FROM folders WHERE id = ${id}`;
+    if (!folder) throw new HttpError(404, "Folder not found");
+    const clean = cleanName(name);
+    const next = await folderSlug(slug || folder.slug, clean, folder.client_id, folder.parent_id, id);
+    await sql`UPDATE folders SET name = ${clean}, slug = ${next} WHERE id = ${id}`;
   });
 }
 
@@ -105,7 +127,13 @@ export async function deleteFolderAction(id: string) {
   return adminAction(async () => {
     const [folder] = await sql`SELECT parent_id FROM folders WHERE id = ${id}`;
     if (!folder) throw new HttpError(404, "Folder not found");
-    await sql`UPDATE folders SET parent_id = ${folder.parent_id} WHERE parent_id = ${id}`;
+    // Subfolders move up a level; rename any whose URL name clashes with a folder already there.
+    for (const child of await sql`SELECT id, slug FROM folders WHERE parent_id = ${id}`) {
+      let slug = child.slug;
+      for (let n = 2; (await sql`SELECT 1 FROM folders WHERE client_id = (SELECT client_id FROM folders WHERE id = ${id})
+          AND parent_id IS NOT DISTINCT FROM ${folder.parent_id} AND slug = ${slug}`).length; n++) slug = `${child.slug}-${n}`;
+      await sql`UPDATE folders SET parent_id = ${folder.parent_id}, slug = ${slug} WHERE id = ${child.id}`;
+    }
     await sql`UPDATE pages SET folder_id = ${folder.parent_id} WHERE folder_id = ${id}`;
     await sql`DELETE FROM folders WHERE id = ${id}`;
   });
@@ -164,8 +192,8 @@ export async function inviteMemberAction(_prev: FormState, formData: FormData): 
   const role = formData.get("role") === "editor" ? "editor" : "commenter";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter a valid email address" };
 
-  const [page] = await sql`SELECT c.slug AS client_slug, p.slug FROM pages p JOIN clients c ON c.id = p.client_id WHERE p.id = ${pageId}`;
-  if (!page) return { error: "Page not found" };
+  const path = await pagePath(pageId);
+  if (!path) return { error: "Page not found" };
   await sql`
     INSERT INTO members (page_id, email, role, invited_by) VALUES (${pageId}, ${email}, ${role}, ${viewer.email})
     ON CONFLICT (page_id, email) DO UPDATE SET role = EXCLUDED.role`;
@@ -176,7 +204,7 @@ export async function inviteMemberAction(_prev: FormState, formData: FormData): 
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
   try {
     const clerk = await clerkClient();
-    await clerk.invitations.createInvitation({ emailAddress: email, redirectUrl: `${origin}/review/${page.client_slug}/${page.slug}`, ignoreExisting: true });
+    await clerk.invitations.createInvitation({ emailAddress: email, redirectUrl: `${origin}/review${path}`, ignoreExisting: true });
   } catch (err) {
     console.warn("Clerk invitation not sent (user may already exist):", err);
   }

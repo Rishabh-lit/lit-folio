@@ -4,12 +4,13 @@ import { getRole, getViewer } from "@/lib/auth";
 import { findByPath } from "@/lib/serve-page";
 import { ReviewApp } from "@/components/review/ReviewApp";
 
-export default async function ReviewPage({ params }: PageProps<"/review/[client]/[page]">) {
-  const { client, page: pageSlug } = await params;
+export default async function ReviewPage({ params }: PageProps<"/review/[client]/[...path]">) {
+  const { client, path } = await params;
+  const segments = path.map((s) => s.toLowerCase());
   const viewer = await getViewer();
-  if (!viewer) redirect(`/sign-in?redirect_url=/review/${client}/${pageSlug}`);
-  const { page, redirect: moved } = await findByPath(client.toLowerCase(), pageSlug.toLowerCase());
-  if (!page && moved) redirect(`/review${moved}`);
+  if (!viewer) redirect(`/sign-in?redirect_url=/review/${client}/${path.join("/")}`);
+  const { page, redirect: moved } = await findByPath(client.toLowerCase(), segments);
+  if (moved) redirect(`/review${moved}`);
   if (!page) notFound();
   const role = await getRole(viewer, page.id);
   if (!role) {
@@ -25,5 +26,5 @@ export default async function ReviewPage({ params }: PageProps<"/review/[client]
       </main>
     );
   }
-  return <ReviewApp pageId={page.id} path={`/${page.client_slug}/${page.slug}`} template={page.template} />;
+  return <ReviewApp pageId={page.id} path={page.path} template={page.template} />;
 }

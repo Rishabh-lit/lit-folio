@@ -6,22 +6,41 @@ import { applyChanges, type Changes, type Content } from "./content-model";
 import { getMyDraft } from "./pages";
 
 
-/** "/<client>/<page>" for a page id. */
+/** Full address of a page: "/<client>/<folder>/<subfolder>/<page>" (folders only when it has some). */
 export async function pagePath(pageId: string): Promise<string | null> {
-  const [row] = await sql`SELECT c.slug AS client, p.slug AS page FROM pages p JOIN clients c ON c.id = p.client_id WHERE p.id = ${pageId}`;
-  return row ? `/${row.client}/${row.page}` : null;
+  const [row] = await sql`
+    WITH RECURSIVE chain AS (
+      SELECT f.id, f.parent_id, f.slug, 0 AS depth FROM pages p JOIN folders f ON f.id = p.folder_id WHERE p.id = ${pageId}
+      UNION ALL
+      SELECT f.id, f.parent_id, f.slug, chain.depth + 1 FROM folders f JOIN chain ON f.id = chain.parent_id
+    )
+    SELECT c.slug AS client, p.slug AS page,
+      (SELECT string_agg(slug, '/' ORDER BY depth DESC) FROM chain) AS folders
+    FROM pages p JOIN clients c ON c.id = p.client_id WHERE p.id = ${pageId}`;
+  if (!row) return null;
+  return `/${row.client}${row.folders ? `/${row.folders}` : ""}/${row.page}`;
 }
 
-/** Looks up a page by its public address, following redirects left by renames and moves. */
-export async function findByPath(clientSlug: string, pageSlug: string) {
+/**
+ * Resolves a public address to a page. The last segment is the page's URL name (unique per client),
+ * so short links (/client/page) and stale folder paths still find it; `redirect` is then the page's
+ * current address. Old client/page names left by renames are looked up in the redirects table.
+ */
+export async function findByPath(clientSlug: string, segments: string[]) {
+  const requested = `/${[clientSlug, ...segments].join("/")}`.toLowerCase();
+  const pageSlug = segments[segments.length - 1];
   const [page] = await sql`
     SELECT p.id, p.template, p.slug, c.slug AS client_slug FROM pages p JOIN clients c ON c.id = p.client_id
     WHERE c.slug = ${clientSlug} AND p.slug = ${pageSlug}`;
-  if (page) return { page: page as { id: string; template: string; slug: string; client_slug: string }, redirect: null };
-  const [moved] = await sql`
-    SELECT '/' || c.slug || '/' || p.slug AS path FROM redirects r JOIN pages p ON p.id = r.page_id JOIN clients c ON c.id = p.client_id
-    WHERE r.client_slug = ${clientSlug} AND r.page_slug = ${pageSlug}`;
-  return { page: null, redirect: (moved?.path as string) ?? null };
+  if (page) {
+    const path = (await pagePath(page.id))!;
+    return {
+      page: { ...(page as { id: string; template: string; slug: string; client_slug: string }), path },
+      redirect: path === requested ? null : path,
+    };
+  }
+  const [moved] = await sql`SELECT page_id FROM redirects WHERE client_slug = ${clientSlug} AND page_slug = ${pageSlug}`;
+  return { page: null, redirect: moved ? await pagePath(moved.page_id) : null };
 }
 
 // Renders a page for its public address:

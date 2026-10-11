@@ -1,13 +1,13 @@
 import { notFound, redirect } from "next/navigation";
 import { sql } from "@/lib/db";
+import { pagePath } from "@/lib/serve-page";
 
-// A single segment here can only be an old review link (/review/<slug>) from before PageProof's
-// /<client>/<page> addresses — redirect it.
+// A single segment here can only be an old review link (/review/<slug>) from before the
+// /<client>/<page> addresses — redirect it to the page's current review address.
 export default async function LegacyReview({ params }: PageProps<"/review/[client]">) {
   const { client: slug } = await params;
-  const [row] = await sql`
-    SELECT c.slug AS client, p.slug AS page FROM pages p JOIN clients c ON c.id = p.client_id
-    WHERE p.legacy_slug = ${slug} OR (p.legacy_slug IS NULL AND p.slug = ${slug}) LIMIT 1`;
-  if (!row) notFound();
-  redirect(`/review/${row.client}/${row.page}`);
+  const [row] = await sql`SELECT id FROM pages WHERE legacy_slug = ${slug} OR (legacy_slug IS NULL AND slug = ${slug}) LIMIT 1`;
+  const path = row ? await pagePath(row.id) : null;
+  if (!path) notFound();
+  redirect(`/review${path}`);
 }

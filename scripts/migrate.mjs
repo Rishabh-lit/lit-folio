@@ -110,7 +110,7 @@ const statements = [
 
 for (const statement of statements) await sql.query(statement);
 
-// ---- PageProof URLs: /<client>/<page> ------------------------------------------------------------
+// ---- Client URLs: /<client>/<page> ---------------------------------------------------------------
 // Client URL names, per-client page names, the old global slug kept for /p/… redirects, and a
 // redirects table so renaming or moving a page never breaks a shared link.
 await sql.query(`ALTER TABLE clients ADD COLUMN IF NOT EXISTS slug text`);
@@ -165,4 +165,18 @@ if (existsSync(clientsDir)) {
   }
 }
 
-console.log(`migrate: schema up to date (${statements.length} statements + PageProof URLs)`);
+// ---- Folder URLs: /<client>/<folder>/<subfolder>/<page> ------------------------------------------
+// Each folder gets a URL name, unique among its siblings. Pages stay unique per client, so the last
+// part of an address always identifies the page and stale folder paths can redirect.
+await sql.query(`ALTER TABLE folders ADD COLUMN IF NOT EXISTS slug text`);
+for (const f of await sql.query(`SELECT id, client_id, parent_id, name FROM folders WHERE slug IS NULL ORDER BY created_at`)) {
+  const base = slugify(f.name).slice(0, 60) || "folder";
+  let slug = base;
+  for (let n = 2; (await sql.query(
+    `SELECT 1 FROM folders WHERE client_id = $1 AND parent_id IS NOT DISTINCT FROM $2 AND slug = $3`, [f.client_id, f.parent_id, slug])).length; n++) slug = `${base}-${n}`;
+  await sql.query(`UPDATE folders SET slug = $1 WHERE id = $2`, [slug, f.id]);
+}
+await sql.query(`ALTER TABLE folders ALTER COLUMN slug SET NOT NULL`);
+await sql.query(`CREATE UNIQUE INDEX IF NOT EXISTS folders_sibling_slug ON folders (client_id, parent_id, slug) NULLS NOT DISTINCT`);
+
+console.log(`migrate: schema up to date (${statements.length} statements + client and folder URLs)`);

@@ -16,13 +16,14 @@ export type PageItem = {
 };
 export type ClientItem = { id: string; name: string; slug: string };
 type TemplateItem = { slug: string; title: string; name: string; pageSlug: string };
-export type FolderItem = { id: string; client_id: string; parent_id: string | null; name: string };
+export type FolderItem = { id: string; client_id: string; parent_id: string | null; name: string; slug: string };
 
 type Sort = "updated" | "name" | "comments" | "newest";
 type Filter = "all" | "pending" | "comments" | "quiet";
 type Modal =
   | { kind: "name"; title: string; label: string; initial: string; submit: (name: string) => Promise<ActionResult> }
   | { kind: "client"; client: ClientItem | null }
+  | { kind: "folder"; clientId: string; parentId: string | null; folder: FolderItem | null }
   | { kind: "confirm"; title: string; message: string; confirm: string; run: () => Promise<ActionResult> }
   | { kind: "page"; page: PageItem | null; clientId: string | null; folderId: string | null };
 
@@ -79,7 +80,6 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
 
   // ---- derived structure ----------------------------------------------------------------------
   const clientById = useMemo(() => new Map(clients.map((c) => [c.id, c])), [clients]);
-  const pathOf = (p: PageItem) => `/${clientById.get(p.client_id)?.slug ?? "?"}/${p.slug}`;
   const folderById = useMemo(() => new Map(folders.map((f) => [f.id, f])), [folders]);
   const childrenOf = useMemo(() => {
     const map = new Map<string, FolderItem[]>();
@@ -100,6 +100,9 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
     for (let f = fid ? folderById.get(fid) : undefined; f; f = f.parent_id ? folderById.get(f.parent_id) : undefined) path.unshift(f);
     return path;
   };
+  /** Full public address: /client/folder/subfolder/page */
+  const pathOf = (p: PageItem) =>
+    `/${[clientById.get(p.client_id)?.slug ?? "?", ...folderPath(p.folder_id).map((f) => f.slug), p.slug].join("/")}`;
   const countIn = (fid: string) => {
     const ids = descendants(fid);
     return pages.filter((p) => p.folder_id && ids.has(p.folder_id)).length;
@@ -137,8 +140,7 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
     return null;
   };
   const newClient = () => setModal({ kind: "client", client: null });
-  const newFolder = (cid: string, parent: string | null) =>
-    setModal({ kind: "name", title: parent ? "New subfolder" : "New folder", label: "Folder name (e.g. WordPress site, Funnel, Shopify)", initial: "", submit: (n) => createFolderAction(cid, parent, n) });
+  const newFolder = (cid: string, parent: string | null) => setModal({ kind: "folder", clientId: cid, parentId: parent, folder: null });
 
   const scopeClient = clientId ? clientById.get(clientId) : null;
   const scopePath = folderPath(folderId);
@@ -170,7 +172,7 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
               items={[
                 ["New subfolder", () => newFolder(f.client_id, f.id)],
                 ["New page here", () => setModal({ kind: "page", page: null, clientId: f.client_id, folderId: f.id })],
-                ["Rename", () => setModal({ kind: "name", title: "Rename folder", label: "Folder name", initial: f.name, submit: (n) => renameFolderAction(f.id, n) })],
+                ["Rename / URL", () => setModal({ kind: "folder", clientId: f.client_id, parentId: f.parent_id, folder: f })],
                 ["Delete folder", () => setModal({ kind: "confirm", title: `Delete “${f.name}”?`, message: "Pages and subfolders inside will move up one level. No pages are deleted.", confirm: "Delete folder", run: async () => { const r = await deleteFolderAction(f.id); if (!r.error && folderId && descendants(f.id).has(folderId)) selectScope(f.client_id, f.parent_id); return r; } })],
               ]}
             />
@@ -319,6 +321,13 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
         </div>
       </main>
 
+      {modal?.kind === "folder" && (
+        <FolderModal
+          modal={modal} clientSlug={clientById.get(modal.clientId)?.slug ?? ""} parentPath={folderPath(modal.parentId).map((x) => x.slug)}
+          onClose={() => setModal(null)}
+          onSubmit={(name, slug) => run(() => (modal.folder ? renameFolderAction(modal.folder.id, name, slug) : createFolderAction(modal.clientId, modal.parentId, name, slug)), "Saved")}
+        />
+      )}
       {modal?.kind === "client" && (
         <ClientModal
           client={modal.client} onClose={() => setModal(null)}
@@ -466,7 +475,7 @@ function PageModal({ modal, clients, folders, templates, folderPath, onClose, on
     .filter((f) => f.client_id === clientId)
     .map((f) => ({ id: f.id, label: folderPath(f.id).map((x) => x.name).join(" › ") }))
     .sort((a, b) => a.label.localeCompare(b.label));
-  const addressChanged = !!editing && (slugify(slug) !== editing.slug || clientId !== editing.client_id);
+  const addressChanged = !!editing && (slugify(slug) !== editing.slug || clientId !== editing.client_id || folderId !== editing.folder_id);
   const { busy, error, submit } = useSubmit(() => onSubmit({ title: title || (templates.find((t) => t.slug === template)?.name ?? ""), clientId, folderId, slug: slugify(slug), template }));
 
   return (
@@ -502,7 +511,7 @@ function PageModal({ modal, clients, folders, templates, folderPath, onClose, on
         <label className="block space-y-1">
           <span className="text-stone-600">Page URL</span>
           <span className="flex items-center rounded-lg border border-stone-300 focus-within:border-stone-900">
-            <span className="whitespace-nowrap pl-3 text-stone-400">/{client?.slug ?? "client"}/</span>
+            <span className="whitespace-nowrap pl-3 text-stone-400">/{[client?.slug ?? "client", ...folderPath(folderId).map((x) => x.slug)].join("/")}/</span>
             <input value={slug} onChange={(e) => setSlug(e.target.value)} onBlur={() => setSlug(slugify(slug))} required className="min-w-0 flex-1 rounded-lg px-1 py-2 outline-none" />
           </span>
           {addressChanged && (
@@ -515,6 +524,46 @@ function PageModal({ modal, clients, folders, templates, folderPath, onClose, on
           <button disabled={busy || !clientId} className="rounded-lg bg-stone-900 px-4 py-2 font-medium text-white disabled:opacity-50">
             {busy ? "Saving…" : editing ? "Save" : "Create page"}
           </button>
+        </div>
+      </form>
+    </ModalShell>
+  );
+}
+
+function FolderModal({ modal, clientSlug, parentPath, onClose, onSubmit }: {
+  modal: Extract<Modal, { kind: "folder" }>; clientSlug: string; parentPath: string[]; onClose: () => void;
+  onSubmit: (name: string, slug: string) => Promise<string | null>;
+}) {
+  const folder = modal.folder;
+  const [name, setName] = useState(folder?.name ?? "");
+  const [slug, setSlug] = useState(folder?.slug ?? "");
+  const [slugTouched, setSlugTouched] = useState(!!folder);
+  const effective = slugTouched ? slug : slugify(name);
+  const { busy, error, submit } = useSubmit(() => onSubmit(name, slugify(effective)));
+  const prefix = `/${[clientSlug, ...parentPath].join("/")}/`;
+  return (
+    <ModalShell title={folder ? "Rename folder" : modal.parentId ? "New subfolder" : "New folder"} onClose={onClose}>
+      <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="space-y-3 text-sm">
+        <label className="block space-y-1">
+          <span className="text-stone-600">Folder name (e.g. WordPress site, Funnel, Shopify)</span>
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} className={field} />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-stone-600">URL name</span>
+          <span className="flex items-center rounded-lg border border-stone-300 focus-within:border-stone-900">
+            <span className="whitespace-nowrap pl-3 text-stone-400">{prefix}</span>
+            <input value={effective} onChange={(e) => { setSlugTouched(true); setSlug(e.target.value); }} onBlur={() => setSlug(slugify(effective))}
+              className="min-w-0 flex-1 rounded-lg px-1 py-2 outline-none" />
+            <span className="pr-3 text-stone-400">/page</span>
+          </span>
+          {folder && slugify(effective) !== folder.slug && (
+            <span className="block text-xs text-amber-700">Addresses of pages in this folder change. Old links keep working and redirect.</span>
+          )}
+        </label>
+        {error && <p className="text-red-600">{error}</p>}
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-stone-600 hover:bg-stone-100">Cancel</button>
+          <button disabled={busy || !name.trim()} className="rounded-lg bg-stone-900 px-4 py-2 font-medium text-white disabled:opacity-50">{busy ? "Saving…" : "Save"}</button>
         </div>
       </form>
     </ModalShell>
@@ -537,7 +586,7 @@ function ClientModal({ client, onClose, onSubmit }: { client: ClientItem | null;
         <label className="block space-y-1">
           <span className="text-stone-600">URL name</span>
           <span className="flex items-center rounded-lg border border-stone-300 focus-within:border-stone-900">
-            <span className="whitespace-nowrap pl-3 text-stone-400">pageproof…/</span>
+            <span className="whitespace-nowrap pl-3 text-stone-400">lit-folio…/</span>
             <input value={effective} onChange={(e) => { setSlugTouched(true); setSlug(e.target.value); }} onBlur={() => setSlug(slugify(effective))}
               className="min-w-0 flex-1 rounded-lg px-1 py-2 outline-none" />
             <span className="pr-3 text-stone-400">/page-name</span>

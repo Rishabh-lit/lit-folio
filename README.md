@@ -1,6 +1,6 @@
-# PageProof — App
+# Lit Folio — App
 
-The platform behind PageProof: share pages with clients for comments, content edits,
+The platform behind Lit Folio: share pages with clients for comments, content edits,
 approvals and version history.
 
 - **Stack:** Next.js (App Router) on Vercel · Neon Postgres · Clerk (login) · Vercel Blob (uploads)
@@ -9,8 +9,8 @@ approvals and version history.
 ## Getting started
 
 ```bash
-git clone https://github.com/Rishabh-lit/pageproof-app.git
-cd pageproof-app
+git clone https://github.com/Rishabh-lit/lit-folio.git
+cd lit-folio
 npm install
 vercel link            # link to the Vercel project (owner access needed)
 vercel env pull        # writes .env.local (never committed)
@@ -23,21 +23,33 @@ npm run dev            # syncs designs from library/, then starts http://localho
 
 1. **Figma review first:** send the owner the report from [library/FIGMA_REVIEW.md](library/FIGMA_REVIEW.md) and wait for
    answers; record them in the page's `page.json` (`review`). QA fails a new page whose review isn't answered.
-2. Build the page in `library/clients/<client>/<page>/` on a branch (`page/<client>-<page>`) and run `npm run qa`.
-3. Push the branch → Vercel builds a **private preview** (uses the Neon `dev` database) → review it there.
-4. Open a pull request. **The owner merging it into `main` is the approval** — that deploys the live site.
+2. Build the page in `library/clients/<client>/<page>/` on a work branch (`page/<client>-<page>`) and run `npm run qa`.
+3. Merge the work branch into **`review`** → **https://lit-folio-review.vercel.app** shows it, on the Neon `dev` database.
+4. The owner checks it there. Merging **`review` into `main`** is the approval → **https://lit-folio.vercel.app** (live).
 
-Nobody merges or deploys to production without the owner's OK.
+Nobody merges into `main` or deploys to production without the owner's OK.
 
 ## Page addresses
 
-Live pages are at **`/<client>/<page>`** (e.g. `/dr-amie/collection-ab-test`), review screens at
-`/review/<client>/<page>`. Each client has a URL name (set when creating/renaming the client) and page
-URL names are unique within a client. Reserved client names: `dashboard`, `review`, `sign-in`,
-`sign-up`, `api`, `t`, `p`.
+| Site | Address | Database |
+|---|---|---|
+| Live | `https://lit-folio.vercel.app` | Neon `main` (live) |
+| Review | `https://lit-folio-review.vercel.app` (the `review` branch) | Neon `dev` (test copy) |
+| Any other branch | `lit-folio-git-<branch>-rishabh-lit.vercel.app` (private) | Neon `dev` |
 
-Old links never break: `/p/<old-slug>` redirects permanently, and renaming a client/page or moving a
-page to another client records a redirect from its previous address (`redirects` table).
+Both sites use the same paths:
+
+- Page without a folder: `/<client>/<page>` — e.g. `/dr-amie/t2-sales-page`
+- Page in folders: `/<client>/<folder>/<subfolder>/<page>` — e.g. `/dr-amie/shopify/landing-pages/collection-ab-test`
+- Review screen: `/review/` + the same path
+
+Clients, folders and pages each have a URL name (editable in the dashboard). Page URL names are unique per
+client, so the last part of an address always identifies the page: `/<client>/<page>` works as a **short link**,
+and addresses with outdated folders redirect to the current one. Reserved client names: `dashboard`, `review`,
+`sign-in`, `sign-up`, `api`, `t`, `p`.
+
+Old links never break: `/p/<old-slug>`, renamed clients/pages (`redirects` table), moved pages, renamed folders,
+and the old domain `page-studio-rho.vercel.app` all redirect permanently to the current address.
 
 ## Local database
 

@@ -22,7 +22,7 @@
 
   row.addEventListener("click", (e) => {
     const pill = e.target.closest(".pill");
-    // While the page is being edited in Page Studio, clicks are for editing, not filtering.
+    // While the page is being edited in Lit Folio, clicks are for editing, not filtering.
     if (!pill || pill.closest("[contenteditable]") || document.documentElement.dataset.psMode === "edit") return;
     select(pill.dataset.goal);
   });
