@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { chime } from "./chime";
+import { chime, onSoundState, soundBlocked } from "./chime";
 import { timeAgo } from "@/components/review/time";
 
 type Item = {
@@ -29,6 +29,9 @@ export function NotificationBell({ currentPageId }: { currentPageId?: string } =
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
   const [popups, setPopups] = useState<Item[]>([]);
+  const [soundOn, setSoundOn] = useState(false);
+  // Browsers block sound until the page has been clicked; show a hint while that's the case.
+  const blocked = useSyncExternalStore(onSoundState, soundBlocked, () => false);
   const box = useRef<HTMLDivElement>(null);
   // Items already shown (or present at first load), so each event pops up at most once.
   const known = useRef<Set<string> | null>(null);
@@ -40,6 +43,7 @@ export function NotificationBell({ currentPageId }: { currentPageId?: string } =
       const data = (await res.json()) as { items: Item[]; unread: number; popups: boolean; sound: boolean };
       setItems(data.items);
       setUnread(data.unread);
+      setSoundOn(data.popups && data.sound);
       if (known.current) {
         const fresh = data.items.filter((i) => i.unread && !known.current!.has(keyOf(i)) && i.pageId !== currentPageId);
         if (data.popups && fresh.length) {
@@ -64,7 +68,9 @@ export function NotificationBell({ currentPageId }: { currentPageId?: string } =
     // Initial fetch + light polling; also refresh when the tab regains focus.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
-    const t = setInterval(() => document.visibilityState === "visible" && load(), 30_000);
+    // Keeps checking while the tab is in the background too (browsers slow this to about once a minute),
+    // so pop-ups and the chime arrive even when you're working in another tab.
+    const t = setInterval(load, 30_000);
     const onFocus = () => load();
     window.addEventListener("focus", onFocus);
     return () => { clearInterval(t); window.removeEventListener("focus", onFocus); };
@@ -96,6 +102,9 @@ export function NotificationBell({ currentPageId }: { currentPageId?: string } =
           <path d="M5 8a5 5 0 0 1 10 0c0 3.5 1.5 5 1.5 5h-13S5 11.5 5 8Z" strokeLinejoin="round" />
           <path d="M8.3 16a1.8 1.8 0 0 0 3.4 0" strokeLinecap="round" />
         </svg>
+        {soundOn && blocked && (
+          <span className="absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full bg-white text-[9px] ring-1 ring-stone-200" title="Sound is paused by the browser — click anywhere on the page to turn it on">🔇</span>
+        )}
         {unread > 0 && (
           <span className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white ring-2 ring-white">
             {unread > 99 ? "99+" : unread}
@@ -131,6 +140,9 @@ export function NotificationBell({ currentPageId }: { currentPageId?: string } =
               </li>
             ))}
           </ul>
+          {soundOn && blocked && (
+            <p className="border-t border-stone-100 bg-amber-50 px-4 py-2 text-xs text-amber-800">🔇 Sound is paused by your browser. Click anywhere on the page to turn it on.</p>
+          )}
           <Link href="/dashboard/settings" onClick={() => setOpen(false)} className="block border-t border-stone-100 px-4 py-2.5 text-center text-xs font-medium text-stone-500 hover:bg-stone-50 hover:text-stone-900">
             Notification settings
           </Link>

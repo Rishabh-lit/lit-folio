@@ -8,7 +8,11 @@
 - **Review screen**: NEW tags on comments/replies since your last visit, blue dot on the Comments tab.
 - **Pop-ups**: card at the bottom-right ("Clara commented on T2 Sales Page · View"), within ~30 s for other
   pages and ~20 s for the page you have open. Fade after 8–10 s.
-- **Sound**: soft two-note chime with pop-ups. Browsers only play it after you've clicked the page once.
+- **Sound**: soft two-note chime with pop-ups. Browsers only allow sound after the page has been clicked
+  since it was opened or reloaded. Until then the bell shows a small 🔇 — click anywhere and the waiting
+  chime plays. Checks continue while the tab is in the background (about once a minute), so alerts arrive
+  while you work in another tab. Also check the computer isn't muted / in Focus mode and the browser tab
+  isn't muted.
 - Opening a page counts as seeing its activity. Approval requests only go to people who can approve.
 
 ## Email (Resend)

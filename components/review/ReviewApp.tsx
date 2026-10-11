@@ -97,7 +97,9 @@ export function ReviewApp({ pageId, path, template, lastSeen = null }: { pageId:
     // Initial fetch + light polling so comments and approvals from others show up.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
-    const t = setInterval(() => document.visibilityState === "visible" && load(), 20000);
+    // In the background, check every minute instead of every 20 s.
+    let tick = 0;
+    const t = setInterval(() => (document.visibilityState === "visible" || ++tick % 3 === 0) && load(), 20000);
     return () => clearInterval(t);
   }, [load]);
 
