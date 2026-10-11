@@ -34,8 +34,8 @@ Nobody merges into `main` or deploys to production without the owner's OK.
 | Site | Address | Database |
 |---|---|---|
 | Live | `https://lit-folio.vercel.app` | Neon `main` (live) |
-| Review | `https://lit-folio-review.vercel.app` (the `review` branch; private — sign in to Vercel) | Neon `dev` (test copy) |
-| Any other branch | `lit-folio-git-<branch>-rishabh-lit.vercel.app` (private) | Neon `dev` |
+| Review | `https://lit-folio-review.vercel.app` (the `review` branch; public link, hidden from search engines, Lit Folio sign-in for the dashboard) | Neon `dev` (test copy) |
+| Any other branch | `lit-folio-git-<branch>-rishabh-lit.vercel.app` (hard-to-guess link, hidden from search engines) | Neon `dev` |
 
 Both sites use the same paths:
 
@@ -50,6 +50,32 @@ and addresses with outdated folders redirect to the current one. Reserved client
 
 Old links never break: `/p/<old-slug>`, renamed clients/pages (`redirects` table), moved pages, renamed folders,
 and the old domain `page-studio-rho.vercel.app` all redirect permanently to the current address.
+
+## Sharing
+
+Invite people by email as **can comment** or **can edit content** (never the design) at three levels:
+
+| Share | Where | Opens |
+|---|---|---|
+| A page | page row → **Share** | that page |
+| A folder | folder menu → **Share folder** | every page in the folder and its subfolders, including pages added later |
+| A whole client | client menu → **Share client** | every page of that client, including pages added later |
+
+The strongest invitation wins (editor over commenter). Moving a page out of a shared folder takes it out of
+that share; deleting a folder removes its share. **Admin → Client access** (bottom-left of the dashboard) lists everyone with what they can
+open, filterable by email and client, and removes access per item or from everything at once (an
+unaccepted invitation email is cancelled when someone has nothing left).
+
+## Team
+
+**Admin → Team** manages the people who work with you:
+
+- **Owner**: the `ADMIN_EMAILS` account(s). Always full access, can't be removed in the app.
+- **Admin**: sees and manages everything, including the team.
+- **Team member**: sees only the clients, folders or pages assigned to them. There they can comment, edit,
+  approve and publish changes, and share with clients (page-level `owner` role). They can't create, move
+  or delete pages/folders, and don't see other clients. Stored as role `team` in `members` / `folder_members`;
+  removing someone from the team disables their assignments immediately.
 
 ## Local database
 

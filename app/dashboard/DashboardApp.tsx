@@ -28,12 +28,36 @@ type Modal =
   | { kind: "page"; page: PageItem | null; clientId: string | null; folderId: string | null };
 
 const SORTS: Record<Sort, string> = { updated: "Recently updated", name: "Name A–Z", comments: "Most open comments", newest: "Newest first" };
+type DateRange = "any" | "today" | "7d" | "30d" | "90d" | "year" | "custom";
+const DATES: Record<DateRange, string> = {
+  any: "Any time", today: "Today", "7d": "Last 7 days", "30d": "Last 30 days", "90d": "Last 3 months", year: "This year", custom: "Custom range…",
+};
+/** Start (inclusive) and end (exclusive) of a date filter on "last updated", in the viewer's time zone. */
+function dateBounds(range: DateRange, from: string, to: string): [number, number] | null {
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const now = new Date();
+  const days = (n: number) => startOfDay(now) - (n - 1) * 86_400_000;
+  switch (range) {
+    case "today": return [startOfDay(now), Infinity];
+    case "7d": return [days(7), Infinity];
+    case "30d": return [days(30), Infinity];
+    case "90d": return [days(90), Infinity];
+    case "year": return [new Date(now.getFullYear(), 0, 1).getTime(), Infinity];
+    case "custom": {
+      // <input type=date> gives YYYY-MM-DD; parse as local dates. The end day is included.
+      const local = (v: string) => { const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d).getTime(); };
+      return [from ? local(from) : -Infinity, to ? local(to) + 86_400_000 : Infinity];
+    }
+    default: return null;
+  }
+}
 const FILTERS: Record<Filter, string> = { all: "All pages", pending: "Awaiting approval", comments: "Has open comments", quiet: "No open feedback" };
 const control = "rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-stone-900";
 const field = `w-full ${control}`;
 
-export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
-  isAdmin: boolean; pages: PageItem[]; clients: ClientItem[]; folders: FolderItem[]; templates: TemplateItem[];
+export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, pages, clients, folders, templates }: {
+  isAdmin: boolean; peopleCount: number; teamCount: number; manage: { clients: string[]; folders: string[] };
+  pages: PageItem[]; clients: ClientItem[]; folders: FolderItem[]; templates: TemplateItem[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -51,6 +75,9 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
   const q = params.get("q") ?? "";
   const sort = (params.get("sort") as Sort) || "updated";
   const filter = (params.get("filter") as Filter) || "all";
+  const dateRange = (params.get("date") as DateRange) || "any";
+  const dateFrom = params.get("from") ?? "";
+  const dateTo = params.get("to") ?? "";
   const setParams = (next: Record<string, string | null>) => {
     const sp = new URLSearchParams(params.toString());
     for (const [k, v] of Object.entries(next)) {
@@ -77,6 +104,10 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
     setToast(msg);
     setTimeout(() => setToast(""), 3500);
   };
+
+  // Admins share anything; team members share what's assigned to them.
+  const canShareClient = (cid: string) => isAdmin || manage.clients.includes(cid);
+  const canShareFolder = (fid: string) => isAdmin || manage.folders.includes(fid);
 
   // ---- derived structure ----------------------------------------------------------------------
   const clientById = useMemo(() => new Map(clients.map((c) => [c.id, c])), [clients]);
@@ -111,6 +142,7 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
   const visible = useMemo(() => {
     const scopeFolders = folderId ? descendants(folderId) : null;
     const needle = q.trim().toLowerCase();
+    const bounds = dateBounds(dateRange, dateFrom, dateTo);
     const list = pages.filter((p) => {
       if (clientId && p.client_id !== clientId) return false;
       if (scopeFolders && !(p.folder_id && scopeFolders.has(p.folder_id))) return false;
@@ -118,6 +150,10 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
       if (filter === "pending" && !p.pending) return false;
       if (filter === "comments" && !p.open_comments) return false;
       if (filter === "quiet" && (p.pending || p.open_comments)) return false;
+      if (bounds) {
+        const t = new Date(p.updated_at).getTime();
+        if (t < bounds[0] || t >= bounds[1]) return false;
+      }
       return true;
     });
     const by: Record<Sort, (a: PageItem, b: PageItem) => number> = {
@@ -128,7 +164,7 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
     };
     return list.sort(by[sort]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pages, clientId, folderId, q, sort, filter, clientById, childrenOf]);
+  }, [pages, clientId, folderId, q, sort, filter, dateRange, dateFrom, dateTo, clientById, childrenOf]);
 
   // ---- mutations ----------------------------------------------------------------------------------
   const run = async (fn: () => Promise<ActionResult>, ok: string) => {
@@ -166,14 +202,15 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
               caret={kids ? (open ? "▾" : "▸") : null}
               onCaret={() => setCollapsed((s) => { const n = new Set(s); if (n.has(f.id)) n.delete(f.id); else n.add(f.id); return n; })}
               onClick={() => selectScope(f.client_id, f.id)}
-              menuId={isAdmin ? `folder:${f.id}` : null}
+              menuId={canShareFolder(f.id) ? `folder:${f.id}` : null}
               menuOpen={menu === `folder:${f.id}`}
               setMenu={setMenu}
-              items={[
+              items={!isAdmin ? [["Share folder", () => router.push(`/dashboard/folders/${f.id}`)]] : [
+                ["Share folder", () => router.push(`/dashboard/folders/${f.id}`)],
                 ["New subfolder", () => newFolder(f.client_id, f.id)],
                 ["New page here", () => setModal({ kind: "page", page: null, clientId: f.client_id, folderId: f.id })],
                 ["Rename / URL", () => setModal({ kind: "folder", clientId: f.client_id, parentId: f.parent_id, folder: f })],
-                ["Delete folder", () => setModal({ kind: "confirm", title: `Delete “${f.name}”?`, message: "Pages and subfolders inside will move up one level. No pages are deleted.", confirm: "Delete folder", run: async () => { const r = await deleteFolderAction(f.id); if (!r.error && folderId && descendants(f.id).has(folderId)) selectScope(f.client_id, f.parent_id); return r; } })],
+                ["Delete folder", () => setModal({ kind: "confirm", title: `Delete “${f.name}”?`, message: "Pages and subfolders inside will move up one level. No pages are deleted. People this folder is shared with lose access to its pages.", confirm: "Delete folder", run: async () => { const r = await deleteFolderAction(f.id); if (!r.error && folderId && descendants(f.id).has(folderId)) selectScope(f.client_id, f.parent_id); return r; } })],
               ]}
             />
             {kids > 0 && open && renderTree(f.id, depth + 1)}
@@ -201,10 +238,11 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
               caret={hasFolders ? (open ? "▾" : "▸") : null}
               onCaret={() => setCollapsed((s) => { const n = new Set(s); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; })}
               onClick={() => selectScope(c.id, null)}
-              menuId={isAdmin ? `client:${c.id}` : null}
+              menuId={canShareClient(c.id) ? `client:${c.id}` : null}
               menuOpen={menu === `client:${c.id}`}
               setMenu={setMenu}
-              items={[
+              items={!isAdmin ? [["Share client", () => router.push(`/dashboard/clients/${c.id}`)]] : [
+                ["Share client", () => router.push(`/dashboard/clients/${c.id}`)],
                 ["New folder", () => newFolder(c.id, null)],
                 ["New page", () => setModal({ kind: "page", page: null, clientId: c.id, folderId: null })],
                 ["Rename / URL", () => setModal({ kind: "client", client: c })],
@@ -221,9 +259,32 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
     </nav>
   );
 
+  const adminLinks = isAdmin && (
+    <div className="border-t border-stone-200 p-3 text-sm">
+      <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-stone-400">Admin</div>
+      <Link href="/dashboard/access" className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-stone-700 hover:bg-stone-100 hover:text-stone-900">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-4 w-4 text-stone-500" aria-hidden>
+          <circle cx="7.5" cy="7" r="3" /><path d="M2 16.5c.6-2.8 2.8-4.5 5.5-4.5s4.9 1.7 5.5 4.5" /><path d="M13 4.2a3 3 0 0 1 0 5.6M15 12.4c1.5.6 2.6 2 3 4.1" />
+        </svg>
+        Client access
+        <span className="ml-auto text-xs text-stone-400">{peopleCount}</span>
+      </Link>
+      <Link href="/dashboard/team" className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-stone-700 hover:bg-stone-100 hover:text-stone-900">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-4 w-4 text-stone-500" aria-hidden>
+          <path d="M10 2.5 3.5 5v4.5c0 4 2.8 7 6.5 8 3.7-1 6.5-4 6.5-8V5L10 2.5Z" /><path d="m7.2 10 2 2 3.6-3.8" />
+        </svg>
+        Team
+        <span className="ml-auto text-xs text-stone-400">{teamCount}</span>
+      </Link>
+    </div>
+  );
+
   return (
     <div className="flex min-h-0 flex-1">
-      <aside className="hidden w-72 shrink-0 overflow-y-auto border-r border-stone-200 bg-white md:block">{sidebar}</aside>
+      <aside className="hidden w-72 shrink-0 flex-col border-r border-stone-200 bg-white md:flex">
+        <div className="min-h-0 flex-1 overflow-y-auto">{sidebar}</div>
+        {adminLinks}
+      </aside>
 
       <main className="min-w-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
@@ -245,6 +306,11 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
                 </span>
               ))}
             </div>
+            {scopeClient && (folderId ? canShareFolder(folderId) : canShareClient(scopeClient.id)) && (
+              <Link href={folderId ? `/dashboard/folders/${folderId}` : `/dashboard/clients/${scopeClient.id}`} className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium hover:bg-stone-50">
+                {folderId ? "Share folder" : "Share client"}
+              </Link>
+            )}
             {isAdmin && scopeClient && (
               <button onClick={() => newFolder(scopeClient.id, folderId)} className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium hover:bg-stone-50">+ Folder</button>
             )}
@@ -258,7 +324,7 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
             )}
           </div>
 
-          {browseOpen && <div className="mt-3 rounded-xl border border-stone-200 bg-white md:hidden">{sidebar}</div>}
+          {browseOpen && <div className="mt-3 rounded-xl border border-stone-200 bg-white md:hidden">{sidebar}{adminLinks}</div>}
 
           {/* toolbar */}
           <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -266,6 +332,21 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
             <select value={filter} onChange={(e) => setParams({ filter: e.target.value === "all" ? null : e.target.value })} className={control}>
               {Object.entries(FILTERS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
+            <select
+              value={dateRange}
+              onChange={(e) => setParams(e.target.value === "custom" ? { date: "custom" } : { date: e.target.value === "any" ? null : e.target.value, from: null, to: null })}
+              className={control}
+              title="Filter by when the page was last updated"
+            >
+              {Object.entries(DATES).map(([k, v]) => <option key={k} value={k}>Updated: {v}</option>)}
+            </select>
+            {dateRange === "custom" && (
+              <span className="flex items-center gap-1.5 text-sm text-stone-500">
+                <input type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setParams({ from: e.target.value || null })} className={control} aria-label="From date" />
+                to
+                <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setParams({ to: e.target.value || null })} className={control} aria-label="To date" />
+              </span>
+            )}
             <select value={sort} onChange={(e) => setParams({ sort: e.target.value === "updated" ? null : e.target.value })} className={control}>
               {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>Sort: {v}</option>)}
             </select>
@@ -289,7 +370,7 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
                 <div key={p.id} className="grid grid-cols-1 gap-x-4 gap-y-2 border-b border-stone-100 px-4 py-3 last:border-b-0 lg:grid-cols-[minmax(0,1fr)_200px_170px_90px_auto] lg:items-center">
                   <div className="min-w-0">
                     <Link href={`/review${pathOf(p)}`} className="block truncate font-medium hover:underline">{p.title}</Link>
-                    <div className="truncate text-xs text-stone-500">{pathOf(p)} · v{p.version}{p.role && ` · you can ${p.role === "editor" ? "edit" : "comment"}`}</div>
+                    <div className="truncate text-xs text-stone-500">{pathOf(p)} · v{p.version}{p.role && ` · ${p.role === "team" ? "you manage" : `you can ${p.role === "editor" ? "edit" : "comment"}`}`}</div>
                   </div>
                   <button onClick={() => selectScope(p.client_id, p.folder_id)} title={`${client?.name ?? ""}${path.map((f) => ` › ${f.name}`).join("")} — click to show this folder`} className="min-w-0 truncate text-left text-xs text-stone-500 hover:text-stone-900">
                     {client?.name}{path.map((f) => ` › ${f.name}`).join("")}
@@ -302,7 +383,7 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
                   <span className="text-xs text-stone-500">{timeAgo(p.updated_at)}</span>
                   <div className="flex items-center gap-1 whitespace-nowrap lg:w-[250px] lg:justify-end">
                     <a href={pathOf(p)} target="_blank" className="rounded-lg px-2.5 py-1.5 text-sm text-stone-600 hover:bg-stone-100">View live</a>
-                    {isAdmin && <Link href={`/dashboard/pages/${p.id}`} className="rounded-lg px-2.5 py-1.5 text-sm text-stone-600 hover:bg-stone-100">Share</Link>}
+                    {(isAdmin || p.role === "team") && <Link href={`/dashboard/pages/${p.id}`} className="rounded-lg px-2.5 py-1.5 text-sm text-stone-600 hover:bg-stone-100">Share</Link>}
                     <Link href={`/review${pathOf(p)}`} className="rounded-lg bg-stone-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-stone-700">Open</Link>
                     {isAdmin && (
                       <Menu
@@ -367,10 +448,10 @@ function Menu({ id, open, setMenu, items }: { id: string; open: boolean; setMenu
         ⋯
       </button>
       {open && (
-        <div className="absolute right-0 z-30 mt-1 w-44 overflow-hidden rounded-lg border border-stone-200 bg-white py-1 text-sm shadow-lg">
+        <div className="absolute right-0 z-30 mt-1 w-44 overflow-hidden rounded-lg border border-stone-200 bg-white py-1 text-sm text-stone-800 shadow-lg">
           {items.map(([label, fn]) => (
             <button key={label} onClick={() => { setMenu(null); fn(); }}
-              className={`block w-full px-3 py-1.5 text-left hover:bg-stone-50 ${label.startsWith("Delete") ? "text-red-600" : ""}`}>
+              className={`block w-full px-3 py-1.5 text-left hover:bg-stone-100 ${label.startsWith("Delete") ? "text-red-600" : ""}`}>
               {label}
             </button>
           ))}

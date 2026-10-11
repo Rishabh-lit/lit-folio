@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { clerkClient } from "@clerk/nextjs/server";
 import { sql } from "@/lib/db";
-import { getViewer, HttpError } from "@/lib/auth";
+import { canManage, getViewer, HttpError, ownerEmails } from "@/lib/auth";
 import { createPage } from "@/lib/pages";
 import { slugify, slugProblem } from "@/lib/slugs";
 import { pagePath } from "@/lib/serve-page";
@@ -185,37 +185,206 @@ export async function deletePageAction(id: string) {
   });
 }
 
-export async function inviteMemberAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const viewer = await requireAdmin();
-  const pageId = String(formData.get("pageId"));
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  const role = formData.get("role") === "editor" ? "editor" : "commenter";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter a valid email address" };
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  const path = await pagePath(pageId);
-  if (!path) return { error: "Page not found" };
-  await sql`
-    INSERT INTO members (page_id, email, role, invited_by) VALUES (${pageId}, ${email}, ${role}, ${viewer.email})
-    ON CONFLICT (page_id, email) DO UPDATE SET role = EXCLUDED.role`;
-
-  // Email an invitation so they can create an account with this address. People who already
-  // have an account simply see the page on their dashboard next time they sign in.
+/** Emails an invitation so the person can create an account with this address. People who already
+ *  have an account simply see the new pages on their dashboard next time they sign in. */
+async function sendInvitation(email: string, path: string) {
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
   try {
     const clerk = await clerkClient();
-    await clerk.invitations.createInvitation({ emailAddress: email, redirectUrl: `${origin}/review${path}`, ignoreExisting: true });
+    await clerk.invitations.createInvitation({ emailAddress: email, redirectUrl: `${origin}${path}`, ignoreExisting: true });
   } catch (err) {
     console.warn("Clerk invitation not sent (user may already exist):", err);
   }
-  revalidatePath(`/dashboard/pages/${pageId}`);
+}
+
+/** After access is removed: if the person has nothing left, cancel any invitation email they haven't accepted. */
+async function revokeIfNoAccess(email: string) {
+  const [left] = await sql`
+    SELECT (SELECT count(*) FROM members WHERE email = ${email}) + (SELECT count(*) FROM folder_members WHERE email = ${email})
+      + (SELECT count(*) FROM team WHERE email = ${email}) AS n`;
+  if (Number(left.n) > 0) return;
+  try {
+    const clerk = await clerkClient();
+    const { data } = await clerk.invitations.getInvitationList({ status: "pending", query: email });
+    for (const inv of data) if (inv.emailAddress.toLowerCase() === email) await clerk.invitations.revokeInvitation(inv.id);
+  } catch (err) {
+    console.warn("Could not revoke pending invitation:", err);
+  }
+}
+
+const revalidateSharing = (...paths: string[]) => {
+  for (const path of ["/dashboard/access", ...paths]) revalidatePath(path);
+};
+
+/** Signed-in viewer who may share this page / folder / client: admins anywhere, team members in their scope. */
+async function requireManage(target: Parameters<typeof canManage>[1]) {
+  const viewer = await getViewer();
+  if (!viewer || !(await canManage(viewer, target))) throw new Error("You can't share this");
+  return viewer;
+}
+
+const clientRole = (v: FormDataEntryValue | null) => (v === "editor" ? "editor" : "commenter");
+
+export async function inviteMemberAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const pageId = String(formData.get("pageId"));
+  if (!UUID.test(pageId)) return { error: "Page not found" };
+  const viewer = await requireManage({ pageId }).catch(() => null);
+  if (!viewer) return { error: "You can't share this page" };
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!EMAIL.test(email)) return { error: "Enter a valid email address" };
+
+  const path = await pagePath(pageId);
+  if (!path) return { error: "Page not found" };
+  // A client invitation never downgrades a team member's assignment.
+  await sql`
+    INSERT INTO members (page_id, email, role, invited_by) VALUES (${pageId}, ${email}, ${clientRole(formData.get("role"))}, ${viewer.email})
+    ON CONFLICT (page_id, email) DO UPDATE SET role = EXCLUDED.role WHERE members.role <> 'team'`;
+  await sendInvitation(email, `/review${path}`);
+  revalidateSharing(`/dashboard/pages/${pageId}`);
   return {};
 }
 
+/** Shares a folder (with everything inside it, including pages added later) or, without a folder, a whole client. */
+export async function inviteGroupAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const clientId = String(formData.get("clientId"));
+  const folderId = String(formData.get("folderId") ?? "") || null;
+  if (!UUID.test(clientId) || (folderId && !UUID.test(folderId))) return { error: "Not found" };
+  const viewer = await requireManage({ clientId, folderId }).catch(() => null);
+  if (!viewer) return { error: "You can't share this" };
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!EMAIL.test(email)) return { error: "Enter a valid email address" };
+  const [target] = folderId
+    ? await sql`SELECT 1 FROM folders WHERE id = ${folderId} AND client_id = ${clientId}`
+    : await sql`SELECT 1 FROM clients WHERE id = ${clientId}`;
+  if (!target) return { error: folderId ? "Folder not found" : "Client not found" };
+
+  await sql`
+    INSERT INTO folder_members (client_id, folder_id, email, role, invited_by) VALUES (${clientId}, ${folderId}, ${email}, ${clientRole(formData.get("role"))}, ${viewer.email})
+    ON CONFLICT (client_id, folder_id, email) DO UPDATE SET role = EXCLUDED.role WHERE folder_members.role <> 'team'`;
+  await sendInvitation(email, "/dashboard");
+  revalidateSharing(folderId ? `/dashboard/folders/${folderId}` : `/dashboard/clients/${clientId}`);
+  return {};
+}
+
+/** Removes one page invitation. Team assignments can only be removed by admins. */
 export async function removeMemberAction(formData: FormData) {
-  await requireAdmin();
   const memberId = String(formData.get("memberId"));
   const pageId = String(formData.get("pageId"));
-  await sql`DELETE FROM members WHERE id = ${memberId} AND page_id = ${pageId}`;
-  revalidatePath(`/dashboard/pages/${pageId}`);
+  if (!UUID.test(memberId) || !UUID.test(pageId)) return;
+  const viewer = await requireManage({ pageId });
+  const [gone] = await sql`
+    DELETE FROM members WHERE id = ${memberId} AND page_id = ${pageId} AND (${viewer.isAdmin} OR role <> 'team') RETURNING email`;
+  if (gone) await revokeIfNoAccess(gone.email);
+  revalidateSharing(`/dashboard/pages/${pageId}`, "/dashboard/team");
+}
+
+/** Removes one folder / whole-client invitation. Team assignments can only be removed by admins. */
+export async function removeGroupMemberAction(formData: FormData) {
+  const id = String(formData.get("memberId"));
+  if (!UUID.test(id)) return;
+  const [grant] = await sql`SELECT client_id, folder_id FROM folder_members WHERE id = ${id}`;
+  if (!grant) return;
+  const viewer = await requireManage({ clientId: grant.client_id, folderId: grant.folder_id });
+  const [gone] = await sql`DELETE FROM folder_members WHERE id = ${id} AND (${viewer.isAdmin} OR role <> 'team') RETURNING email`;
+  if (gone) await revokeIfNoAccess(gone.email);
+  revalidateSharing(grant.folder_id ? `/dashboard/folders/${grant.folder_id}` : `/dashboard/clients/${grant.client_id}`, "/dashboard/team");
+}
+
+/** Removes a client from every page, folder and client, and cancels their pending invitation. */
+export async function removePersonAction(formData: FormData) {
+  await requireAdmin();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!email) return;
+  await sql`DELETE FROM members WHERE email = ${email} AND role <> 'team'`;
+  await sql`DELETE FROM folder_members WHERE email = ${email} AND role <> 'team'`;
+  await revokeIfNoAccess(email);
+  revalidateSharing("/dashboard");
+}
+
+// ---- team ------------------------------------------------------------------------------------
+/** Assigns a client ("client:<id>"), folder ("folder:<id>") or page ("page:<id>") to a team member. */
+async function assignScope(email: string, scope: string, by: string) {
+  const [kind, id] = scope.split(":");
+  if (!UUID.test(id ?? "")) throw new HttpError(400, "Choose what to give access to");
+  if (kind === "page") {
+    if (!(await sql`SELECT 1 FROM pages WHERE id = ${id}`).length) throw new HttpError(404, "Page not found");
+    await sql`
+      INSERT INTO members (page_id, email, role, invited_by) VALUES (${id}, ${email}, 'team', ${by})
+      ON CONFLICT (page_id, email) DO UPDATE SET role = 'team'`;
+  } else if (kind === "folder" || kind === "client") {
+    const [target] = kind === "folder"
+      ? await sql`SELECT client_id, id AS folder_id FROM folders WHERE id = ${id}`
+      : await sql`SELECT id AS client_id, NULL::uuid AS folder_id FROM clients WHERE id = ${id}`;
+    if (!target) throw new HttpError(404, "Not found");
+    await sql`
+      INSERT INTO folder_members (client_id, folder_id, email, role, invited_by) VALUES (${target.client_id}, ${target.folder_id}, ${email}, 'team', ${by})
+      ON CONFLICT (client_id, folder_id, email) DO UPDATE SET role = 'team'`;
+  } else {
+    throw new HttpError(400, "Choose what to give access to");
+  }
+}
+
+const teamError = (err: unknown) => {
+  if (err instanceof HttpError || (err instanceof Error && err.message === "Only admins can do this")) return { error: err.message };
+  console.error(err);
+  return { error: "Something went wrong" };
+};
+
+/** Adds someone to your team as an admin (everything) or a team member (only what you assign). */
+export async function addTeamMemberAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  try {
+    const viewer = await requireAdmin();
+    const email = String(formData.get("email") ?? "").trim().toLowerCase();
+    const role = formData.get("role") === "admin" ? "admin" : "member";
+    const scope = String(formData.get("scope") ?? "");
+    if (!EMAIL.test(email)) return { error: "Enter a valid email address" };
+    if (ownerEmails().includes(email)) return { error: "That’s the owner account — it already has full access" };
+    if (role === "member" && !scope) return { error: "Choose a client, folder or page for this team member" };
+    await sql`
+      INSERT INTO team (email, role, added_by) VALUES (${email}, ${role}, ${viewer.email})
+      ON CONFLICT (email) DO UPDATE SET role = EXCLUDED.role`;
+    if (role === "member") await assignScope(email, scope, viewer.email);
+    await sendInvitation(email, "/dashboard");
+    revalidatePath("/dashboard/team");
+    revalidatePath("/dashboard");
+    return {};
+  } catch (err) {
+    return teamError(err);
+  }
+}
+
+export async function assignTeamScopeAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  try {
+    const viewer = await requireAdmin();
+    const email = String(formData.get("email") ?? "").trim().toLowerCase();
+    if (!(await sql`SELECT 1 FROM team WHERE email = ${email} AND role = 'member'`).length) return { error: "Not a team member" };
+    await assignScope(email, String(formData.get("scope") ?? ""), viewer.email);
+    revalidatePath("/dashboard/team");
+    return {};
+  } catch (err) {
+    return teamError(err);
+  }
+}
+
+export async function setTeamRoleAction(formData: FormData) {
+  await requireAdmin();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const role = formData.get("role") === "admin" ? "admin" : "member";
+  await sql`UPDATE team SET role = ${role} WHERE email = ${email}`;
+  revalidatePath("/dashboard/team");
+}
+
+/** Removes someone from the team and everything assigned to them as a team member. */
+export async function removeTeamMemberAction(formData: FormData) {
+  await requireAdmin();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  await sql`DELETE FROM team WHERE email = ${email}`;
+  await sql`DELETE FROM members WHERE email = ${email} AND role = 'team'`;
+  await sql`DELETE FROM folder_members WHERE email = ${email} AND role = 'team'`;
+  await revokeIfNoAccess(email);
+  revalidatePath("/dashboard/team");
+  revalidatePath("/dashboard");
 }
