@@ -106,6 +106,20 @@ const statements = [
   `ALTER TABLE pages ADD COLUMN IF NOT EXISTS folder_id uuid REFERENCES folders(id) ON DELETE SET NULL`,
   // Older page titles were stored with HTML entities from the template <title>.
   `UPDATE pages SET title = replace(title, '&amp;', '&') WHERE title LIKE '%&amp;%'`,
+  // Folder and client sharing: access to every page in a folder (and its subfolders), including
+  // pages added later. folder_id NULL means the whole client.
+  `CREATE TABLE IF NOT EXISTS folder_members (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    client_id uuid NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+    folder_id uuid REFERENCES folders(id) ON DELETE CASCADE,
+    email text NOT NULL,
+    role text NOT NULL CHECK (role IN ('editor', 'commenter')),
+    invited_by text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS folder_members_unique ON folder_members (client_id, folder_id, email) NULLS NOT DISTINCT`,
+  `CREATE INDEX IF NOT EXISTS folder_members_email ON folder_members (email)`,
+  `CREATE INDEX IF NOT EXISTS members_email ON members (email)`,
 ];
 
 for (const statement of statements) await sql.query(statement);

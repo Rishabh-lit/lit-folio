@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { getViewer } from "@/lib/auth";
+import { accessiblePages, getViewer } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { listTemplates } from "@/lib/render";
 import { DashboardApp, type ClientItem, type FolderItem, type PageItem } from "./DashboardApp";
@@ -10,18 +10,26 @@ export default async function Dashboard() {
   const viewer = await getViewer();
   if (!viewer) redirect("/sign-in");
 
-  const pages = (viewer.isAdmin
-    ? await sql`
+  let pages: PageItem[];
+  if (viewer.isAdmin) {
+    pages = (await sql`
         SELECT p.id, p.slug, p.title, p.client_id, p.folder_id, p.updated_at, p.created_at, v.number AS version, NULL AS role,
           (SELECT count(*)::int FROM comments m WHERE m.page_id = p.id AND m.parent_id IS NULL AND NOT m.resolved) AS open_comments,
           (SELECT count(*)::int FROM drafts d WHERE d.page_id = p.id AND d.status = 'submitted') AS pending
-        FROM pages p LEFT JOIN versions v ON v.id = p.published_version_id`
-    : await sql`
-        SELECT p.id, p.slug, p.title, p.client_id, p.folder_id, p.updated_at, p.created_at, v.number AS version, mb.role,
-          (SELECT count(*)::int FROM comments m WHERE m.page_id = p.id AND m.parent_id IS NULL AND NOT m.resolved) AS open_comments,
-          0 AS pending
-        FROM members mb JOIN pages p ON p.id = mb.page_id LEFT JOIN versions v ON v.id = p.published_version_id
-        WHERE mb.email = ${viewer.email}`) as PageItem[];
+        FROM pages p LEFT JOIN versions v ON v.id = p.published_version_id`) as PageItem[];
+  } else {
+    // Pages shared directly, through a folder, or through the whole client.
+    const access = await accessiblePages(viewer.email);
+    const roleOf = new Map(access.map((a) => [a.page_id, a.role]));
+    pages = access.length
+      ? ((await sql`
+          SELECT p.id, p.slug, p.title, p.client_id, p.folder_id, p.updated_at, p.created_at, v.number AS version,
+            (SELECT count(*)::int FROM comments m WHERE m.page_id = p.id AND m.parent_id IS NULL AND NOT m.resolved) AS open_comments,
+            0 AS pending
+          FROM pages p LEFT JOIN versions v ON v.id = p.published_version_id
+          WHERE p.id = ANY(${[...roleOf.keys()]})`) as PageItem[]).map((p) => ({ ...p, role: roleOf.get(p.id) ?? null }))
+      : [];
+  }
 
   let clients: ClientItem[];
   let folders: FolderItem[];

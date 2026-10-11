@@ -51,6 +51,21 @@ and addresses with outdated folders redirect to the current one. Reserved client
 Old links never break: `/p/<old-slug>`, renamed clients/pages (`redirects` table), moved pages, renamed folders,
 and the old domain `page-studio-rho.vercel.app` all redirect permanently to the current address.
 
+## Sharing
+
+Invite people by email as **can comment** or **can edit content** (never the design) at three levels:
+
+| Share | Where | Opens |
+|---|---|---|
+| A page | page row → **Share** | that page |
+| A folder | folder menu → **Share folder** | every page in the folder and its subfolders, including pages added later |
+| A whole client | client menu → **Share client** | every page of that client, including pages added later |
+
+The strongest invitation wins (editor over commenter). Moving a page out of a shared folder takes it out of
+that share; deleting a folder removes its share. **Dashboard → People** lists everyone with what they can
+open, filterable by email and client, and removes access per item or from everything at once (an
+unaccepted invitation email is cancelled when someone has nothing left).
+
 ## Local database
 
 Local development always uses the Neon **`dev` branch** — a copy of live data that's safe to change.

@@ -185,30 +185,75 @@ export async function deletePageAction(id: string) {
   });
 }
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Emails an invitation so the person can create an account with this address. People who already
+ *  have an account simply see the new pages on their dashboard next time they sign in. */
+async function sendInvitation(email: string, path: string) {
+  const h = await headers();
+  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
+  try {
+    const clerk = await clerkClient();
+    await clerk.invitations.createInvitation({ emailAddress: email, redirectUrl: `${origin}${path}`, ignoreExisting: true });
+  } catch (err) {
+    console.warn("Clerk invitation not sent (user may already exist):", err);
+  }
+}
+
+/** After access is removed: if the person has nothing left, cancel any invitation email they haven't accepted. */
+async function revokeIfNoAccess(email: string) {
+  const [left] = await sql`
+    SELECT (SELECT count(*) FROM members WHERE email = ${email}) + (SELECT count(*) FROM folder_members WHERE email = ${email}) AS n`;
+  if (Number(left.n) > 0) return;
+  try {
+    const clerk = await clerkClient();
+    const { data } = await clerk.invitations.getInvitationList({ status: "pending", query: email });
+    for (const inv of data) if (inv.emailAddress.toLowerCase() === email) await clerk.invitations.revokeInvitation(inv.id);
+  } catch (err) {
+    console.warn("Could not revoke pending invitation:", err);
+  }
+}
+
+const revalidateSharing = (...paths: string[]) => {
+  for (const path of ["/dashboard/people", ...paths]) revalidatePath(path);
+};
+
 export async function inviteMemberAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const viewer = await requireAdmin();
   const pageId = String(formData.get("pageId"));
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const role = formData.get("role") === "editor" ? "editor" : "commenter";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter a valid email address" };
+  if (!EMAIL.test(email)) return { error: "Enter a valid email address" };
 
   const path = await pagePath(pageId);
   if (!path) return { error: "Page not found" };
   await sql`
     INSERT INTO members (page_id, email, role, invited_by) VALUES (${pageId}, ${email}, ${role}, ${viewer.email})
     ON CONFLICT (page_id, email) DO UPDATE SET role = EXCLUDED.role`;
+  await sendInvitation(email, `/review${path}`);
+  revalidateSharing(`/dashboard/pages/${pageId}`);
+  return {};
+}
 
-  // Email an invitation so they can create an account with this address. People who already
-  // have an account simply see the page on their dashboard next time they sign in.
-  const h = await headers();
-  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
-  try {
-    const clerk = await clerkClient();
-    await clerk.invitations.createInvitation({ emailAddress: email, redirectUrl: `${origin}/review${path}`, ignoreExisting: true });
-  } catch (err) {
-    console.warn("Clerk invitation not sent (user may already exist):", err);
-  }
-  revalidatePath(`/dashboard/pages/${pageId}`);
+/** Shares a folder (with everything inside it, including pages added later) or, without a folder, a whole client. */
+export async function inviteGroupAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const viewer = await requireAdmin();
+  const clientId = String(formData.get("clientId"));
+  const folderId = String(formData.get("folderId") ?? "") || null;
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const role = formData.get("role") === "editor" ? "editor" : "commenter";
+  if (!EMAIL.test(email)) return { error: "Enter a valid email address" };
+  if (!UUID.test(clientId) || (folderId && !UUID.test(folderId))) return { error: "Not found" };
+  const [target] = folderId
+    ? await sql`SELECT 1 FROM folders WHERE id = ${folderId} AND client_id = ${clientId}`
+    : await sql`SELECT 1 FROM clients WHERE id = ${clientId}`;
+  if (!target) return { error: folderId ? "Folder not found" : "Client not found" };
+
+  await sql`
+    INSERT INTO folder_members (client_id, folder_id, email, role, invited_by) VALUES (${clientId}, ${folderId}, ${email}, ${role}, ${viewer.email})
+    ON CONFLICT (client_id, folder_id, email) DO UPDATE SET role = EXCLUDED.role`;
+  await sendInvitation(email, "/dashboard");
+  revalidateSharing(folderId ? `/dashboard/folders/${folderId}` : `/dashboard/clients/${clientId}`);
   return {};
 }
 
@@ -216,6 +261,27 @@ export async function removeMemberAction(formData: FormData) {
   await requireAdmin();
   const memberId = String(formData.get("memberId"));
   const pageId = String(formData.get("pageId"));
-  await sql`DELETE FROM members WHERE id = ${memberId} AND page_id = ${pageId}`;
-  revalidatePath(`/dashboard/pages/${pageId}`);
+  const [gone] = await sql`DELETE FROM members WHERE id = ${memberId} AND page_id = ${pageId} RETURNING email`;
+  if (gone) await revokeIfNoAccess(gone.email);
+  revalidateSharing(`/dashboard/pages/${pageId}`);
+}
+
+export async function removeGroupMemberAction(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("memberId"));
+  if (!UUID.test(id)) return;
+  const [gone] = await sql`DELETE FROM folder_members WHERE id = ${id} RETURNING email, client_id, folder_id`;
+  if (gone) await revokeIfNoAccess(gone.email);
+  revalidateSharing(gone?.folder_id ? `/dashboard/folders/${gone.folder_id}` : `/dashboard/clients/${gone?.client_id}`);
+}
+
+/** Removes a person from every page, folder and client, and cancels their pending invitation. */
+export async function removePersonAction(formData: FormData) {
+  await requireAdmin();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!email) return;
+  await sql`DELETE FROM members WHERE email = ${email}`;
+  await sql`DELETE FROM folder_members WHERE email = ${email}`;
+  await revokeIfNoAccess(email);
+  revalidateSharing("/dashboard");
 }

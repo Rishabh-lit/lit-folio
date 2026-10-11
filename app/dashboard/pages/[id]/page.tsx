@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { getViewer } from "@/lib/auth";
 import { pagePath } from "@/lib/serve-page";
 import { sql } from "@/lib/db";
+import { listGrants } from "@/lib/sharing";
 import { removeMemberAction } from "../../actions";
 import { InviteForm } from "../../forms";
 import { TopBar, timeAgo } from "../../ui";
@@ -20,6 +21,16 @@ export default async function SharePage({ params }: PageProps<"/dashboard/pages/
   if (!page) notFound();
   const members = await sql`SELECT * FROM members WHERE page_id = ${id} ORDER BY created_at`;
   const path = (await pagePath(id))!;
+  // People who reach this page through one of its folders or through the whole client.
+  const chain = (await sql`
+    WITH RECURSIVE chain AS (
+      SELECT f.id, f.parent_id FROM folders f WHERE f.id = ${page.folder_id}
+      UNION ALL
+      SELECT f.id, f.parent_id FROM folders f JOIN chain ON f.id = chain.parent_id
+    ) SELECT id FROM chain`).map((r) => r.id as string);
+  const inherited = (await listGrants({ clientId: page.client_id })).filter(
+    (g) => g.kind === "client" || (g.kind === "folder" && chain.includes(g.targetId!))
+  );
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
 
@@ -73,6 +84,22 @@ export default async function SharePage({ params }: PageProps<"/dashboard/pages/
               </li>
             ))}
           </ul>
+          {inherited.length > 0 && (
+            <>
+              <h3 className="mt-5 text-sm font-medium text-stone-600">Also have access through a folder or the whole client</h3>
+              <ul className="mt-1 divide-y divide-stone-100">
+                {inherited.map((g) => (
+                  <li key={g.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                    <span className="min-w-0 truncate">{g.email} <span className="text-stone-400">· via {g.label}</span></span>
+                    <span className="flex items-center gap-3">
+                      <span className="text-stone-500">{g.role === "editor" ? "Can edit content" : "Can comment"}</span>
+                      <Link href={g.manageHref} className="rounded-md px-2 py-1 text-stone-600 hover:bg-stone-100">Manage</Link>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </section>
       </main>
     </div>

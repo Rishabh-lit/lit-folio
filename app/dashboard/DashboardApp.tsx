@@ -170,10 +170,11 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
               menuOpen={menu === `folder:${f.id}`}
               setMenu={setMenu}
               items={[
+                ["Share folder", () => router.push(`/dashboard/folders/${f.id}`)],
                 ["New subfolder", () => newFolder(f.client_id, f.id)],
                 ["New page here", () => setModal({ kind: "page", page: null, clientId: f.client_id, folderId: f.id })],
                 ["Rename / URL", () => setModal({ kind: "folder", clientId: f.client_id, parentId: f.parent_id, folder: f })],
-                ["Delete folder", () => setModal({ kind: "confirm", title: `Delete “${f.name}”?`, message: "Pages and subfolders inside will move up one level. No pages are deleted.", confirm: "Delete folder", run: async () => { const r = await deleteFolderAction(f.id); if (!r.error && folderId && descendants(f.id).has(folderId)) selectScope(f.client_id, f.parent_id); return r; } })],
+                ["Delete folder", () => setModal({ kind: "confirm", title: `Delete “${f.name}”?`, message: "Pages and subfolders inside will move up one level. No pages are deleted. People this folder is shared with lose access to its pages.", confirm: "Delete folder", run: async () => { const r = await deleteFolderAction(f.id); if (!r.error && folderId && descendants(f.id).has(folderId)) selectScope(f.client_id, f.parent_id); return r; } })],
               ]}
             />
             {kids > 0 && open && renderTree(f.id, depth + 1)}
@@ -205,6 +206,7 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
               menuOpen={menu === `client:${c.id}`}
               setMenu={setMenu}
               items={[
+                ["Share client", () => router.push(`/dashboard/clients/${c.id}`)],
                 ["New folder", () => newFolder(c.id, null)],
                 ["New page", () => setModal({ kind: "page", page: null, clientId: c.id, folderId: null })],
                 ["Rename / URL", () => setModal({ kind: "client", client: c })],
@@ -245,6 +247,14 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
                 </span>
               ))}
             </div>
+            {isAdmin && (
+              <Link href="/dashboard/people" className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium hover:bg-stone-50">People</Link>
+            )}
+            {isAdmin && scopeClient && (
+              <Link href={folderId ? `/dashboard/folders/${folderId}` : `/dashboard/clients/${scopeClient.id}`} className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium hover:bg-stone-50">
+                {folderId ? "Share folder" : "Share client"}
+              </Link>
+            )}
             {isAdmin && scopeClient && (
               <button onClick={() => newFolder(scopeClient.id, folderId)} className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium hover:bg-stone-50">+ Folder</button>
             )}
