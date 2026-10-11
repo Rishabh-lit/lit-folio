@@ -1,0 +1,24 @@
+# Notifications
+
+## In the app
+- **Bell** (top bar and review screen): what *other people* did in the last 30 days on pages you can open —
+  comments, replies, changes sent for approval, your changes approved/sent back, new versions published.
+  Red badge = unread. **Mark all as read**. Link to **Notification settings** at the bottom.
+- **Dashboard**: blue dot + "N new" on pages with unseen activity; filter **New activity**.
+- **Review screen**: NEW tags on comments/replies since your last visit, blue dot on the Comments tab.
+- **Pop-ups**: card at the bottom-right ("Clara commented on T2 Sales Page · View"), within ~30 s for other
+  pages and ~20 s for the page you have open. Fade after 8–10 s.
+- **Sound**: soft two-note chime with pop-ups. Browsers only play it after you've clicked the page once.
+- Opening a page counts as seeing its activity. Approval requests only go to people who can approve.
+
+## Email (Resend)
+- **Instantly** (default): one email per comment, reply, approval request, approval, or new version.
+- **Daily summary**: one email at **9 AM India** (03:30 UTC, may run up to ~1 h later on the free plan).
+- **Off**.
+- Sender: **Lit Folio** `<onboarding@resend.dev>` (Resend test sender).
+- ⚠️ **Until a domain is verified in Resend, emails only reach rishabh.socialbeaker@gmail.com** (the Resend
+  account owner). Team and clients get bell/dots/pop-ups but no emails yet.
+
+## Settings
+Each person: bell → **Notification settings** (`/dashboard/settings`): pop-ups on/off, sound on/off,
+email instant / daily / off, and **Send me a test email**. Defaults: pop-ups on, sound on, instant.

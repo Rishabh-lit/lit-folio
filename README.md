@@ -5,6 +5,7 @@ approvals and version history.
 
 - **Stack:** Next.js (App Router) on Vercel · Neon Postgres · Clerk (login) · Vercel Blob (uploads)
 - **Page designs** live in `library/clients/<client>/<page>/` (see [library/README.md](library/README.md)).
+- **Project notes** (links, accounts, rules, workflow, roles, notifications, decisions, to-do): [docs/README.md](docs/README.md).
 
 ## Getting started
 
