@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getRole, getViewer } from "@/lib/auth";
 import { findByPath } from "@/lib/serve-page";
 import { ReviewApp } from "@/components/review/ReviewApp";
+import { lastSeen } from "@/lib/activity";
 
 export default async function ReviewPage({ params }: PageProps<"/review/[client]/[...path]">) {
   const { client, path } = await params;
@@ -26,5 +27,7 @@ export default async function ReviewPage({ params }: PageProps<"/review/[client]
       </main>
     );
   }
-  return <ReviewApp pageId={page.id} path={page.path} template={page.template} />;
+  // Read before the review screen loads (which marks the page as seen) so new comments can be highlighted.
+  const since = await lastSeen(viewer.email, page.id);
+  return <ReviewApp pageId={page.id} path={page.path} template={page.template} lastSeen={since} />;
 }

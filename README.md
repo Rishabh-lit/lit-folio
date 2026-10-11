@@ -77,6 +77,18 @@ unaccepted invitation email is cancelled when someone has nothing left).
   or delete pages/folders, and don't see other clients. Stored as role `team` in `members` / `folder_members`;
   removing someone from the team disables their assignments immediately.
 
+## Notifications
+
+Built from existing data (comments, drafts, versions) — nothing extra is recorded when things happen.
+
+- **Bell** (top bar and review screen): the last 30 days of activity by *other people* on pages you can
+  open (comments, replies, changes sent for approval, your changes approved/sent back, new versions
+  published), with an unread count. Refreshes every minute and on tab focus. **Mark all as read** clears it.
+- **Dashboard**: a blue dot and "N new" on pages with unseen activity; filter **New activity**.
+- **Review screen**: "New" tags on comments and replies since your last visit, and a dot on the Comments tab.
+- Opening a page's review screen marks its activity as seen (`page_seen`); the bell's baseline lives in
+  `notification_state`. Approval requests only show to people who can approve.
+
 ## Local database
 
 Local development always uses the Neon **`dev` branch** — a copy of live data that's safe to change.

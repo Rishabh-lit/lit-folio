@@ -132,6 +132,18 @@ const statements = [
   `ALTER TABLE members ADD CONSTRAINT members_role_check CHECK (role IN ('editor', 'commenter', 'team'))`,
   `ALTER TABLE folder_members DROP CONSTRAINT IF EXISTS folder_members_role_check`,
   `ALTER TABLE folder_members ADD CONSTRAINT folder_members_role_check CHECK (role IN ('editor', 'commenter', 'team'))`,
+  // Notifications: when each person last opened each page, and when they last pressed "Mark all as read".
+  `CREATE TABLE IF NOT EXISTS page_seen (
+    email text NOT NULL,
+    page_id uuid NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+    seen_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (email, page_id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS notification_state (
+    email text PRIMARY KEY,
+    read_before timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS drafts_page_submitted ON drafts (page_id, submitted_at)`,
 ];
 
 for (const statement of statements) await sql.query(statement);

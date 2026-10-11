@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { UserButton } from "@clerk/nextjs";
+import { NotificationBell } from "@/components/NotificationBell";
 
 export function TopBar({ children, wide = false }: { children?: React.ReactNode; wide?: boolean }) {
   return (
@@ -10,6 +11,7 @@ export function TopBar({ children, wide = false }: { children?: React.ReactNode;
           Lit Folio
         </Link>
         <div className="flex-1">{children}</div>
+        <NotificationBell />
         <UserButton />
       </div>
     </header>

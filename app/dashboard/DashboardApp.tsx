@@ -12,14 +12,14 @@ import {
 
 export type PageItem = {
   id: string; slug: string; title: string; client_id: string; folder_id: string | null; updated_at: string; created_at: string;
-  version: number; open_comments: number; pending: number; role: string | null;
+  version: number; open_comments: number; pending: number; role: string | null; unread: number;
 };
 export type ClientItem = { id: string; name: string; slug: string };
 type TemplateItem = { slug: string; title: string; name: string; pageSlug: string };
 export type FolderItem = { id: string; client_id: string; parent_id: string | null; name: string; slug: string };
 
 type Sort = "updated" | "name" | "comments" | "newest";
-type Filter = "all" | "pending" | "comments" | "quiet";
+type Filter = "all" | "new" | "pending" | "comments" | "quiet";
 type Modal =
   | { kind: "name"; title: string; label: string; initial: string; submit: (name: string) => Promise<ActionResult> }
   | { kind: "client"; client: ClientItem | null }
@@ -51,7 +51,7 @@ function dateBounds(range: DateRange, from: string, to: string): [number, number
     default: return null;
   }
 }
-const FILTERS: Record<Filter, string> = { all: "All pages", pending: "Awaiting approval", comments: "Has open comments", quiet: "No open feedback" };
+const FILTERS: Record<Filter, string> = { all: "All pages", new: "New activity", pending: "Awaiting approval", comments: "Has open comments", quiet: "No open feedback" };
 const control = "rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-stone-900";
 const field = `w-full ${control}`;
 
@@ -147,6 +147,7 @@ export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, pages, c
       if (clientId && p.client_id !== clientId) return false;
       if (scopeFolders && !(p.folder_id && scopeFolders.has(p.folder_id))) return false;
       if (needle && !`${p.title} ${pathOf(p)} ${clientById.get(p.client_id)?.name ?? ""}`.toLowerCase().includes(needle)) return false;
+      if (filter === "new" && !p.unread) return false;
       if (filter === "pending" && !p.pending) return false;
       if (filter === "comments" && !p.open_comments) return false;
       if (filter === "quiet" && (p.pending || p.open_comments)) return false;
@@ -369,16 +370,20 @@ export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, pages, c
               return (
                 <div key={p.id} className="grid grid-cols-1 gap-x-4 gap-y-2 border-b border-stone-100 px-4 py-3 last:border-b-0 lg:grid-cols-[minmax(0,1fr)_200px_170px_90px_auto] lg:items-center">
                   <div className="min-w-0">
-                    <Link href={`/review${pathOf(p)}`} className="block truncate font-medium hover:underline">{p.title}</Link>
+                    <Link href={`/review${pathOf(p)}`} className="flex items-center gap-2 font-medium hover:underline">
+                      {p.unread > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-blue-600" title={`${p.unread} new since you last opened it`} />}
+                      <span className="truncate">{p.title}</span>
+                    </Link>
                     <div className="truncate text-xs text-stone-500">{pathOf(p)} · v{p.version}{p.role && ` · ${p.role === "team" ? "you manage" : `you can ${p.role === "editor" ? "edit" : "comment"}`}`}</div>
                   </div>
                   <button onClick={() => selectScope(p.client_id, p.folder_id)} title={`${client?.name ?? ""}${path.map((f) => ` › ${f.name}`).join("")} — click to show this folder`} className="min-w-0 truncate text-left text-xs text-stone-500 hover:text-stone-900">
                     {client?.name}{path.map((f) => ` › ${f.name}`).join("")}
                   </button>
                   <div className="flex flex-wrap gap-1.5 text-xs">
+                    {p.unread > 0 && <span className="rounded-full bg-blue-600 px-2 py-0.5 font-medium text-white">{p.unread} new</span>}
                     {p.pending > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800">{p.pending} awaiting approval</span>}
                     {p.open_comments > 0 ? <span className="rounded-full bg-sky-100 px-2 py-0.5 font-medium text-sky-800">{p.open_comments} open comment{p.open_comments === 1 ? "" : "s"}</span>
-                      : !p.pending && <span className="text-stone-400">—</span>}
+                      : !p.pending && !p.unread && <span className="text-stone-400">—</span>}
                   </div>
                   <span className="text-xs text-stone-500">{timeAgo(p.updated_at)}</span>
                   <div className="flex items-center gap-1 whitespace-nowrap lg:w-[250px] lg:justify-end">

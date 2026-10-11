@@ -26,6 +26,21 @@ export async function pagePath(pageId: string): Promise<string | null> {
  * so short links (/client/page) and stale folder paths still find it; `redirect` is then the page's
  * current address. Old client/page names left by renames are looked up in the redirects table.
  */
+/** Addresses for many pages at once: id -> /client/folder/…/page */
+export async function pagePaths(pageIds: string[]): Promise<Map<string, string>> {
+  if (!pageIds.length) return new Map();
+  const rows = await sql`
+    WITH RECURSIVE chain AS (
+      SELECT p.id AS page_id, f.id, f.parent_id, f.slug, 0 AS depth FROM pages p JOIN folders f ON f.id = p.folder_id WHERE p.id = ANY(${pageIds})
+      UNION ALL
+      SELECT chain.page_id, f.id, f.parent_id, f.slug, chain.depth + 1 FROM folders f JOIN chain ON f.id = chain.parent_id
+    )
+    SELECT p.id, c.slug AS client, p.slug AS page,
+      (SELECT string_agg(slug, '/' ORDER BY depth DESC) FROM chain WHERE chain.page_id = p.id) AS folders
+    FROM pages p JOIN clients c ON c.id = p.client_id WHERE p.id = ANY(${pageIds})`;
+  return new Map(rows.map((r) => [r.id as string, `/${r.client}${r.folders ? `/${r.folders}` : ""}/${r.page}`]));
+}
+
 export async function findByPath(clientSlug: string, segments: string[]) {
   const requested = `/${[clientSlug, ...segments].join("/")}`.toLowerCase();
   const pageSlug = segments[segments.length - 1];

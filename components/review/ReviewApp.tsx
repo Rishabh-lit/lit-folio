@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { UserButton } from "@clerk/nextjs";
+import { NotificationBell } from "@/components/NotificationBell";
 import {
   applyChanges, type ChangeEntry, type Changes, diffContent, duplicateListItem, emptyContent, moveListItem, removeListItem,
 } from "@/lib/content-model";
@@ -26,7 +27,7 @@ async function api<T = any>(url: string, init?: RequestInit & { json?: unknown }
   return data;
 }
 
-export function ReviewApp({ pageId, path, template }: { pageId: string; path: string; template: string }) {
+export function ReviewApp({ pageId, path, template, lastSeen = null }: { pageId: string; path: string; template: string; lastSeen?: string | null }) {
   const [state, setState] = useState<ReviewState | null>(null);
   const [loadError, setLoadError] = useState("");
   const [mode, setMode] = useState<Mode>("comment");
@@ -440,6 +441,12 @@ export function ReviewApp({ pageId, path, template }: { pageId: string; path: st
   }
 
   const openCount = threads.filter((t) => !t.comment.resolved).length;
+  // Comments and replies by other people since this viewer last opened the page.
+  const newIds = new Set(
+    lastSeen
+      ? state.comments.filter((c) => c.author_email !== state.viewer.email && Date.parse(c.created_at) > Date.parse(lastSeen)).map((c) => c.id)
+      : []
+  );
   const tabs: { id: Tab; label: string; badge?: number }[] = [
     { id: "comments", label: "Comments", badge: openCount },
     ...(canEdit ? [{ id: "edit" as Tab, label: "Edit", badge: myEntries.length }] : []),
@@ -475,6 +482,7 @@ export function ReviewApp({ pageId, path, template }: { pageId: string; path: st
               </button>
             ))}
           </div>
+          <div className="ml-1"><NotificationBell /></div>
           <div className="ml-2"><UserButton /></div>
         </div>
       </header>
@@ -552,6 +560,7 @@ export function ReviewApp({ pageId, path, template }: { pageId: string; path: st
                 }}
                 className={`relative flex items-center gap-1.5 px-3 py-3 text-sm ${tab === t.id ? "font-medium text-stone-900" : "text-stone-500 hover:text-stone-900"}`}>
                 {t.label}
+                {t.id === "comments" && newIds.size > 0 && <span className="h-2 w-2 rounded-full bg-blue-600" title={`${newIds.size} new`} />}
                 {!!t.badge && <span className={`rounded-full px-1.5 text-[11px] font-semibold ${t.id === "approvals" ? "bg-amber-100 text-amber-800" : "bg-stone-200 text-stone-700"}`}>{t.badge}</span>}
                 {tab === t.id && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded bg-stone-900" />}
               </button>
@@ -560,7 +569,7 @@ export function ReviewApp({ pageId, path, template }: { pageId: string; path: st
           <div className="min-h-0 flex-1 overflow-y-auto p-4">
             {tab === "comments" && (
               <CommentsPanel
-                threads={threads} role={role} viewerEmail={state.viewer.email} activeId={activeId} hiddenIds={hiddenIds}
+                threads={threads} role={role} viewerEmail={state.viewer.email} activeId={activeId} hiddenIds={hiddenIds} newIds={newIds}
                 onSelect={selectThread}
                 onReply={(parentId, body) => postComment(body, null, parentId)}
                 onResolve={async (id, resolved) => {
