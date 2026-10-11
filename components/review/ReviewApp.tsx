@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { UserButton } from "@clerk/nextjs";
 import { NotificationBell } from "@/components/NotificationBell";
 import { chime } from "@/components/chime";
+import { desktopNotify, pageHidden } from "@/components/desktop-notify";
 import {
   applyChanges, type ChangeEntry, type Changes, diffContent, duplicateListItem, emptyContent, moveListItem, removeListItem,
 } from "@/lib/content-model";
@@ -63,14 +64,20 @@ export function ReviewApp({ pageId, path, template, lastSeen = null }: { pageId:
     try {
       const data = await api<ReviewState>(`/api/pages/${pageId}/state`);
       setState(data);
-      if (knownComments.current && data.viewer.popups !== false) {
+      if (knownComments.current) {
         const fresh = data.comments.filter((c) => !knownComments.current!.has(c.id) && c.author_email !== data.viewer.email);
         if (fresh.length) {
-          setAlerts((list) => [
-            ...fresh.slice(-3).reverse().map((c) => ({ id: c.id, threadId: c.parent_id ?? c.id, author: c.author_name, body: c.body, reply: !!c.parent_id })),
-            ...list,
-          ].slice(0, 3));
-          if (data.viewer.sound !== false) chime();
+          // Not looking at this tab? Use the computer's own notification (with its sound) if it's turned on.
+          const shownOnDesktop = pageHidden() && fresh.slice(-3).map((c) =>
+            desktopNotify({ title: `${c.author_name} ${c.parent_id ? "replied" : "commented"} on ${data.page.title}`, body: c.body, href: window.location.href, tag: `comment:${c.id}` })
+          ).some(Boolean);
+          if (data.viewer.popups !== false) {
+            setAlerts((list) => [
+              ...fresh.slice(-3).reverse().map((c) => ({ id: c.id, threadId: c.parent_id ?? c.id, author: c.author_name, body: c.body, reply: !!c.parent_id })),
+              ...list,
+            ].slice(0, 3));
+            if (data.viewer.sound !== false && !shownOnDesktop) chime();
+          }
         }
       }
       knownComments.current = new Set(data.comments.map((c) => c.id));

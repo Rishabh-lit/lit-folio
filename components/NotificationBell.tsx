@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { chime, onSoundState, soundBlocked } from "./chime";
+import { desktopNotify, pageHidden } from "./desktop-notify";
 import { timeAgo } from "@/components/review/time";
 
 type Item = {
@@ -46,9 +47,13 @@ export function NotificationBell({ currentPageId }: { currentPageId?: string } =
       setSoundOn(data.popups && data.sound);
       if (known.current) {
         const fresh = data.items.filter((i) => i.unread && !known.current!.has(keyOf(i)) && i.pageId !== currentPageId);
+        // Not looking at Lit Folio? Use the computer's own notification (with its sound) if it's turned on.
+        const shownOnDesktop = pageHidden() && fresh.slice(0, 3).map((i) =>
+          desktopNotify({ title: `${i.actor} ${VERB[i.kind]} ${i.pageTitle}`, body: i.text, href: i.href, tag: keyOf(i) })
+        ).some(Boolean);
         if (data.popups && fresh.length) {
           setPopups((list) => [...fresh.slice(0, 3), ...list].slice(0, 3));
-          if (data.sound) chime();
+          if (data.sound && !shownOnDesktop) chime();
         }
       }
       known.current = new Set([...(known.current ?? []), ...data.items.map(keyOf)]);
