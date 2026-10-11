@@ -10,27 +10,27 @@
     "node": "955:2"
   },
   "originals": null,
-  "notes": "Open questions: goal-to-product mapping, pagination (pages 2-4), real product/quiz links, mobile 1 vs 2 columns.",
+  "notes": "Goal mapping is random placeholder data; real product links pending; pagination is display-only.",
   "review": {
-    "status": "sent",
-    "date": "2026-10-06",
-    "note": "Reviewed retroactively — questions were asked after the build; waiting for answers.",
+    "status": "answered",
+    "date": "2026-10-11",
+    "note": "Questions were asked after the build; answered 2026-10-11.",
     "questions": [
       {
         "q": "Which products belong to each goal (Weight, Thyroid, Hormone, Gut, Immune, Sleep & Mood)? Current mapping is a guess.",
-        "answer": null
+        "answer": "Owner: use random products for now (2026-10-11). Done — each product has 2 random goals; every goal shows 3–5 products."
       },
       {
         "q": "Pagination shows pages 1–4 but there are 11 products — remove it, or are there more products?",
-        "answer": null
+        "answer": "Owner: keep the page numbers for now (2026-10-11). Kept as designed (1–4), display only."
       },
       {
         "q": "Real URLs for Shop Now, product images and Start Quiz?",
-        "answer": null
+        "answer": "Owner: not available yet (2026-10-11). Links stay as placeholders (#); can be set later in Edit content → Links."
       },
       {
         "q": "Phones: 1 product per row (current) or 2 smaller cards per row?",
-        "answer": null
+        "answer": "Owner: 2 per row (2026-10-11). Done — phones show 2 smaller cards per row; the quiz card spans the row after the first two."
       }
     ]
   }
