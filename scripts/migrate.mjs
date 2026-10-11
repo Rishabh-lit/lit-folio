@@ -144,6 +144,12 @@ const statements = [
     read_before timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS drafts_page_submitted ON drafts (page_id, submitted_at)`,
+  // Per-person notification settings: pop-ups in the app, and email instantly / daily summary / off.
+  `ALTER TABLE notification_state ADD COLUMN IF NOT EXISTS popups boolean NOT NULL DEFAULT true`,
+  `ALTER TABLE notification_state ADD COLUMN IF NOT EXISTS email_mode text NOT NULL DEFAULT 'instant'`,
+  `ALTER TABLE notification_state ADD COLUMN IF NOT EXISTS digest_sent_at timestamptz`,
+  `ALTER TABLE notification_state DROP CONSTRAINT IF EXISTS notification_state_email_mode_check`,
+  `ALTER TABLE notification_state ADD CONSTRAINT notification_state_email_mode_check CHECK (email_mode IN ('instant', 'daily', 'off'))`,
 ];
 
 for (const statement of statements) await sql.query(statement);

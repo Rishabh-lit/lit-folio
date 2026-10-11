@@ -1,6 +1,8 @@
 import { sql } from "@/lib/db";
 import { apiError, HttpError, requirePageAccess } from "@/lib/auth";
+import { after } from "next/server";
 import { getPublished } from "@/lib/pages";
+import { notifyInstant, originOf } from "@/lib/notify";
 
 // New comment or reply: body { body, anchor?, parentId? }
 export async function POST(req: Request, ctx: RouteContext<"/api/pages/[id]/comments">) {
@@ -32,6 +34,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/pages/[id]/comm
       INSERT INTO comments (page_id, parent_id, author_email, author_name, body, anchor, version_number)
       VALUES (${id}, ${parentId ?? null}, ${viewer.email}, ${viewer.name}, ${text}, ${cleanAnchor ? JSON.stringify(cleanAnchor) : null}, ${number})
       RETURNING *`;
+    const origin = originOf(req);
+    after(() => notifyInstant({ pageId: id, kind: parentId ? "reply" : "comment", actorEmail: viewer.email, actorName: viewer.name, text, origin }));
     return Response.json({ comment });
   } catch (err) {
     return apiError(err);

@@ -43,6 +43,9 @@ export function ReviewApp({ pageId, path, template, lastSeen = null }: { pageId:
   const [composer, setComposer] = useState<{ anchor: Anchor; left: number; top: number } | null>(null);
   const [focusImageKey, setFocusImageKey] = useState<string | null>(null);
   const [toast, setToast] = useState("");
+  // Corner pop-ups for comments other people add while this page is open.
+  const [alerts, setAlerts] = useState<{ id: string; threadId: string; author: string; body: string; reply: boolean }[]>([]);
+  const knownComments = useRef<Set<string> | null>(null);
 
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -59,6 +62,16 @@ export function ReviewApp({ pageId, path, template, lastSeen = null }: { pageId:
     try {
       const data = await api<ReviewState>(`/api/pages/${pageId}/state`);
       setState(data);
+      if (knownComments.current && data.viewer.popups !== false) {
+        const fresh = data.comments.filter((c) => !knownComments.current!.has(c.id) && c.author_email !== data.viewer.email);
+        if (fresh.length) {
+          setAlerts((list) => [
+            ...fresh.slice(-3).reverse().map((c) => ({ id: c.id, threadId: c.parent_id ?? c.id, author: c.author_name, body: c.body, reply: !!c.parent_id })),
+            ...list,
+          ].slice(0, 3));
+        }
+      }
+      knownComments.current = new Set(data.comments.map((c) => c.id));
       const draftId = data.myDraft?.id ?? null;
       if (draftId !== draftIdRef.current) {
         draftIdRef.current = draftId;
@@ -70,6 +83,13 @@ export function ReviewApp({ pageId, path, template, lastSeen = null }: { pageId:
       setLoadError(err instanceof Error ? err.message : "Could not load this page");
     }
   }, [pageId]);
+
+  // Pop-ups fade out after 10 seconds, oldest first.
+  useEffect(() => {
+    if (!alerts.length) return;
+    const t = setTimeout(() => setAlerts((list) => list.slice(0, -1)), 10_000);
+    return () => clearTimeout(t);
+  }, [alerts]);
 
   useEffect(() => {
     // Initial fetch + light polling so comments and approvals from others show up.
@@ -482,7 +502,7 @@ export function ReviewApp({ pageId, path, template, lastSeen = null }: { pageId:
               </button>
             ))}
           </div>
-          <div className="ml-1"><NotificationBell /></div>
+          <div className="ml-1"><NotificationBell currentPageId={pageId} /></div>
           <div className="ml-2"><UserButton /></div>
         </div>
       </header>
@@ -631,6 +651,27 @@ export function ReviewApp({ pageId, path, template, lastSeen = null }: { pageId:
           </div>
         </aside>
       </div>
+
+      {alerts.length > 0 && (
+        <div className="fixed bottom-5 right-5 z-50 flex w-[min(340px,calc(100vw-40px))] flex-col gap-2">
+          {alerts.map((a) => (
+            <div key={a.id} role="status" className="flex gap-3 rounded-xl border border-stone-200 bg-white p-3 text-sm text-stone-800 shadow-xl">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-blue-600 text-xs font-semibold uppercase text-white">{a.author[0]}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block"><b className="font-medium">{a.author}</b> <span className="text-stone-500">{a.reply ? "replied" : "commented"}</span></span>
+                <span className="mt-0.5 block truncate text-stone-500">“{a.body}”</span>
+                <button
+                  onClick={() => { setTab("comments"); selectThread(a.threadId); setAlerts((l) => l.filter((x) => x.id !== a.id)); }}
+                  className="mt-1.5 text-xs font-semibold text-blue-700 hover:underline"
+                >
+                  Show
+                </button>
+              </span>
+              <button onClick={() => setAlerts((l) => l.filter((x) => x.id !== a.id))} className="h-6 w-6 shrink-0 rounded text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Dismiss">×</button>
+            </div>
+          ))}
+        </div>
+      )}
 
       {toast && (
         <div className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-stone-900 px-4 py-2 text-sm text-white shadow-lg">{toast}</div>
