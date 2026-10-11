@@ -109,4 +109,60 @@ const statements = [
 ];
 
 for (const statement of statements) await sql.query(statement);
-console.log(`migrate: schema up to date (${statements.length} statements)`);
+
+// ---- PageProof URLs: /<client>/<page> ------------------------------------------------------------
+// Client URL names, per-client page names, the old global slug kept for /p/… redirects, and a
+// redirects table so renaming or moving a page never breaks a shared link.
+await sql.query(`ALTER TABLE clients ADD COLUMN IF NOT EXISTS slug text`);
+await sql.query(`ALTER TABLE pages ADD COLUMN IF NOT EXISTS legacy_slug text`);
+await sql.query(`UPDATE pages SET legacy_slug = slug WHERE legacy_slug IS NULL`);
+await sql.query(`CREATE UNIQUE INDEX IF NOT EXISTS pages_legacy_slug ON pages (legacy_slug)`);
+await sql.query(`CREATE TABLE IF NOT EXISTS redirects (
+  client_slug text NOT NULL,
+  page_slug text NOT NULL,
+  page_id uuid NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (client_slug, page_slug)
+)`);
+
+const RESERVED = ["dashboard", "review", "sign-in", "sign-up", "api", "t", "p", "_next", "favicon.ico", "robots.txt", "sitemap.xml"];
+const slugify = (s) => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "client";
+const taken = new Set((await sql.query(`SELECT slug FROM clients WHERE slug IS NOT NULL`)).map((r) => r.slug));
+for (const c of await sql.query(`SELECT id, name FROM clients WHERE slug IS NULL ORDER BY created_at`)) {
+  let base = slugify(c.name);
+  if (RESERVED.includes(base)) base = `${base}-client`;
+  let slug = base;
+  for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+  taken.add(slug);
+  await sql.query(`UPDATE clients SET slug = $1 WHERE id = $2`, [slug, c.id]);
+}
+await sql.query(`ALTER TABLE clients ALTER COLUMN slug SET NOT NULL`);
+await sql.query(`CREATE UNIQUE INDEX IF NOT EXISTS clients_slug ON clients (slug)`);
+
+// Page names only need to be unique within a client.
+await sql.query(`ALTER TABLE pages DROP CONSTRAINT IF EXISTS pages_slug_key`);
+await sql.query(`CREATE UNIQUE INDEX IF NOT EXISTS pages_client_slug ON pages (client_id, slug)`);
+
+// Pages still on their original global slug (slug = template id) take the clean pageSlug from
+// their page.json, e.g. dr-amie-collection → collection-ab-test. Runs once per page.
+const { readdirSync, readFileSync, existsSync } = await import("node:fs");
+const { join } = await import("node:path");
+const clientsDir = join(process.cwd(), "library", "clients");
+if (existsSync(clientsDir)) {
+  for (const client of readdirSync(clientsDir)) {
+    if (!existsSync(join(clientsDir, client)) || client.startsWith(".")) continue;
+    for (const page of readdirSync(join(clientsDir, client))) {
+      const cardFile = join(clientsDir, client, page, "page.json");
+      if (!existsSync(cardFile)) continue;
+      const card = JSON.parse(readFileSync(cardFile, "utf8"));
+      if (!card.template || !card.pageSlug || card.pageSlug === card.template) continue;
+      await sql.query(
+        `UPDATE pages p SET slug = $1 WHERE p.template = $2 AND p.slug = $2 AND p.legacy_slug = $2
+           AND NOT EXISTS (SELECT 1 FROM pages q WHERE q.client_id = p.client_id AND q.slug = $1)`,
+        [card.pageSlug, card.template]
+      );
+    }
+  }
+}
+
+console.log(`migrate: schema up to date (${statements.length} statements + PageProof URLs)`);

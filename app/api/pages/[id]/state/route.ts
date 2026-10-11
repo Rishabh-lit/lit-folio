@@ -1,12 +1,14 @@
 import { sql } from "@/lib/db";
 import { apiError, can, requirePageAccess } from "@/lib/auth";
 import { getMyDraft, getPublished } from "@/lib/pages";
+import { pagePath } from "@/lib/serve-page";
 
 export async function GET(_req: Request, ctx: RouteContext<"/api/pages/[id]/state">) {
   try {
     const { id } = await ctx.params;
     const { viewer, role, page } = await requirePageAccess(id);
-    const [published, myDraft, versions, comments] = await Promise.all([
+    const [path, published, myDraft, versions, comments] = await Promise.all([
+      pagePath(id),
       getPublished(id),
       can.edit(role) ? getMyDraft(id, viewer.email) : null,
       sql`SELECT id, number, source, note, author_name, author_email, published_by, created_at, content
@@ -21,7 +23,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/pages/[id]/stat
                   ORDER BY d.submitted_at ASC`
       : [];
     return Response.json({
-      page: { id: page.id, slug: page.slug, title: page.title },
+      page: { id: page.id, slug: page.slug, title: page.title, path, template: page.template },
       viewer: { email: viewer.email, name: viewer.name },
       role,
       published,

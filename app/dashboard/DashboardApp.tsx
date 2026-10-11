@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { timeAgo } from "@/components/review/time";
+import { slugify } from "@/lib/slugs";
 import {
   type ActionResult, createClientAction, createFolderAction, createPageAction, deleteClientAction, deleteFolderAction,
   deletePageAction, renameClientAction, renameFolderAction, updatePageAction,
@@ -13,13 +14,15 @@ export type PageItem = {
   id: string; slug: string; title: string; client_id: string; folder_id: string | null; updated_at: string; created_at: string;
   version: number; open_comments: number; pending: number; role: string | null;
 };
-export type ClientItem = { id: string; name: string };
+export type ClientItem = { id: string; name: string; slug: string };
+type TemplateItem = { slug: string; title: string; name: string; pageSlug: string };
 export type FolderItem = { id: string; client_id: string; parent_id: string | null; name: string };
 
 type Sort = "updated" | "name" | "comments" | "newest";
 type Filter = "all" | "pending" | "comments" | "quiet";
 type Modal =
   | { kind: "name"; title: string; label: string; initial: string; submit: (name: string) => Promise<ActionResult> }
+  | { kind: "client"; client: ClientItem | null }
   | { kind: "confirm"; title: string; message: string; confirm: string; run: () => Promise<ActionResult> }
   | { kind: "page"; page: PageItem | null; clientId: string | null; folderId: string | null };
 
@@ -29,7 +32,7 @@ const control = "rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm o
 const field = `w-full ${control}`;
 
 export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
-  isAdmin: boolean; pages: PageItem[]; clients: ClientItem[]; folders: FolderItem[]; templates: { slug: string; title: string }[];
+  isAdmin: boolean; pages: PageItem[]; clients: ClientItem[]; folders: FolderItem[]; templates: TemplateItem[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -76,6 +79,7 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
 
   // ---- derived structure ----------------------------------------------------------------------
   const clientById = useMemo(() => new Map(clients.map((c) => [c.id, c])), [clients]);
+  const pathOf = (p: PageItem) => `/${clientById.get(p.client_id)?.slug ?? "?"}/${p.slug}`;
   const folderById = useMemo(() => new Map(folders.map((f) => [f.id, f])), [folders]);
   const childrenOf = useMemo(() => {
     const map = new Map<string, FolderItem[]>();
@@ -107,7 +111,7 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
     const list = pages.filter((p) => {
       if (clientId && p.client_id !== clientId) return false;
       if (scopeFolders && !(p.folder_id && scopeFolders.has(p.folder_id))) return false;
-      if (needle && !`${p.title} ${p.slug} ${clientById.get(p.client_id)?.name ?? ""}`.toLowerCase().includes(needle)) return false;
+      if (needle && !`${p.title} ${pathOf(p)} ${clientById.get(p.client_id)?.name ?? ""}`.toLowerCase().includes(needle)) return false;
       if (filter === "pending" && !p.pending) return false;
       if (filter === "comments" && !p.open_comments) return false;
       if (filter === "quiet" && (p.pending || p.open_comments)) return false;
@@ -132,7 +136,7 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
     router.refresh();
     return null;
   };
-  const newClient = () => setModal({ kind: "name", title: "New client", label: "Client name", initial: "", submit: createClientAction });
+  const newClient = () => setModal({ kind: "client", client: null });
   const newFolder = (cid: string, parent: string | null) =>
     setModal({ kind: "name", title: parent ? "New subfolder" : "New folder", label: "Folder name (e.g. WordPress site, Funnel, Shopify)", initial: "", submit: (n) => createFolderAction(cid, parent, n) });
 
@@ -201,7 +205,7 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
               items={[
                 ["New folder", () => newFolder(c.id, null)],
                 ["New page", () => setModal({ kind: "page", page: null, clientId: c.id, folderId: null })],
-                ["Rename", () => setModal({ kind: "name", title: "Rename client", label: "Client name", initial: c.name, submit: (n) => renameClientAction(c.id, n) })],
+                ["Rename / URL", () => setModal({ kind: "client", client: c })],
                 ["Delete client", () => setModal({ kind: "confirm", title: `Delete “${c.name}”?`, message: "Only empty clients can be deleted. Move or delete their pages first. Folders are removed with the client.", confirm: "Delete client", run: async () => { const r = await deleteClientAction(c.id); if (!r.error && clientId === c.id) selectScope(null, null); return r; } })],
               ]}
             />
@@ -282,8 +286,8 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
               return (
                 <div key={p.id} className="grid grid-cols-1 gap-x-4 gap-y-2 border-b border-stone-100 px-4 py-3 last:border-b-0 lg:grid-cols-[minmax(0,1fr)_200px_170px_90px_auto] lg:items-center">
                   <div className="min-w-0">
-                    <Link href={`/review/${p.slug}`} className="block truncate font-medium hover:underline">{p.title}</Link>
-                    <div className="truncate text-xs text-stone-500">/p/{p.slug} · v{p.version}{p.role && ` · you can ${p.role === "editor" ? "edit" : "comment"}`}</div>
+                    <Link href={`/review${pathOf(p)}`} className="block truncate font-medium hover:underline">{p.title}</Link>
+                    <div className="truncate text-xs text-stone-500">{pathOf(p)} · v{p.version}{p.role && ` · you can ${p.role === "editor" ? "edit" : "comment"}`}</div>
                   </div>
                   <button onClick={() => selectScope(p.client_id, p.folder_id)} title={`${client?.name ?? ""}${path.map((f) => ` › ${f.name}`).join("")} — click to show this folder`} className="min-w-0 truncate text-left text-xs text-stone-500 hover:text-stone-900">
                     {client?.name}{path.map((f) => ` › ${f.name}`).join("")}
@@ -295,9 +299,9 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
                   </div>
                   <span className="text-xs text-stone-500">{timeAgo(p.updated_at)}</span>
                   <div className="flex items-center gap-1 whitespace-nowrap lg:w-[250px] lg:justify-end">
-                    <a href={`/p/${p.slug}`} target="_blank" className="rounded-lg px-2.5 py-1.5 text-sm text-stone-600 hover:bg-stone-100">View live</a>
+                    <a href={pathOf(p)} target="_blank" className="rounded-lg px-2.5 py-1.5 text-sm text-stone-600 hover:bg-stone-100">View live</a>
                     {isAdmin && <Link href={`/dashboard/pages/${p.id}`} className="rounded-lg px-2.5 py-1.5 text-sm text-stone-600 hover:bg-stone-100">Share</Link>}
-                    <Link href={`/review/${p.slug}`} className="rounded-lg bg-stone-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-stone-700">Open</Link>
+                    <Link href={`/review${pathOf(p)}`} className="rounded-lg bg-stone-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-stone-700">Open</Link>
                     {isAdmin && (
                       <Menu
                         id={`page:${p.id}`} open={menu === `page:${p.id}`} setMenu={setMenu}
@@ -315,6 +319,12 @@ export function DashboardApp({ isAdmin, pages, clients, folders, templates }: {
         </div>
       </main>
 
+      {modal?.kind === "client" && (
+        <ClientModal
+          client={modal.client} onClose={() => setModal(null)}
+          onSubmit={(name, slug) => run(() => (modal.client ? renameClientAction(modal.client.id, name, slug) : createClientAction(name, slug)), "Saved")}
+        />
+      )}
       {modal?.kind === "name" && <NameModal modal={modal} onClose={() => setModal(null)} onSubmit={(n) => run(() => modal.submit(n), "Saved")} />}
       {modal?.kind === "confirm" && <ConfirmModal modal={modal} onClose={() => setModal(null)} onConfirm={() => run(modal.run, "Deleted")} />}
       {modal?.kind === "page" && (
@@ -441,7 +451,7 @@ function ConfirmModal({ modal, onClose, onConfirm }: { modal: Extract<Modal, { k
 }
 
 function PageModal({ modal, clients, folders, templates, folderPath, onClose, onSubmit }: {
-  modal: Extract<Modal, { kind: "page" }>; clients: ClientItem[]; folders: FolderItem[]; templates: { slug: string; title: string }[];
+  modal: Extract<Modal, { kind: "page" }>; clients: ClientItem[]; folders: FolderItem[]; templates: TemplateItem[];
   folderPath: (id: string | null) => FolderItem[]; onClose: () => void;
   onSubmit: (v: { title: string; clientId: string; folderId: string | null; slug: string; template: string }) => Promise<string | null>;
 }) {
@@ -450,12 +460,14 @@ function PageModal({ modal, clients, folders, templates, folderPath, onClose, on
   const [folderId, setFolderId] = useState<string | null>(modal.folderId);
   const [template, setTemplate] = useState(templates[0]?.slug ?? "");
   const [title, setTitle] = useState(editing?.title ?? "");
-  const [slug, setSlug] = useState(templates[0]?.slug ?? "");
+  const [slug, setSlug] = useState(editing?.slug ?? templates[0]?.pageSlug ?? "");
+  const client = clients.find((c) => c.id === clientId);
   const folderOptions = folders
     .filter((f) => f.client_id === clientId)
     .map((f) => ({ id: f.id, label: folderPath(f.id).map((x) => x.name).join(" › ") }))
     .sort((a, b) => a.label.localeCompare(b.label));
-  const { busy, error, submit } = useSubmit(() => onSubmit({ title: title || (templates.find((t) => t.slug === template)?.title ?? ""), clientId, folderId, slug, template }));
+  const addressChanged = !!editing && (slugify(slug) !== editing.slug || clientId !== editing.client_id);
+  const { busy, error, submit } = useSubmit(() => onSubmit({ title: title || (templates.find((t) => t.slug === template)?.name ?? ""), clientId, folderId, slug: slugify(slug), template }));
 
   return (
     <ModalShell title={editing ? "Rename or move page" : "New page"} onClose={onClose}>
@@ -463,14 +475,14 @@ function PageModal({ modal, clients, folders, templates, folderPath, onClose, on
         {!editing && (
           <label className="block space-y-1">
             <span className="text-stone-600">Design</span>
-            <select value={template} onChange={(e) => { setTemplate(e.target.value); setSlug(e.target.value); }} className={field}>
-              {templates.map((t) => <option key={t.slug} value={t.slug}>{t.slug} — {t.title}</option>)}
+            <select value={template} onChange={(e) => { setTemplate(e.target.value); setSlug(templates.find((t) => t.slug === e.target.value)?.pageSlug ?? e.target.value); }} className={field}>
+              {templates.map((t) => <option key={t.slug} value={t.slug}>{t.name}</option>)}
             </select>
           </label>
         )}
         <label className="block space-y-1">
           <span className="text-stone-600">Page name</span>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={editing ? "" : "Defaults to the design's title"} className={field} />
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={editing ? "" : "Defaults to the design's name"} className={field} />
         </label>
         <div className="grid gap-3">
           <label className="block space-y-1">
@@ -487,21 +499,57 @@ function PageModal({ modal, clients, folders, templates, folderPath, onClose, on
             </select>
           </label>
         </div>
-        {!editing && (
-          <label className="block space-y-1">
-            <span className="text-stone-600">Live URL</span>
-            <span className="flex items-center rounded-lg border border-stone-300 focus-within:border-stone-900">
-              <span className="pl-3 text-stone-400">/p/</span>
-              <input value={slug} onChange={(e) => setSlug(e.target.value)} required className="min-w-0 flex-1 rounded-lg px-1 py-2 outline-none" />
-            </span>
-          </label>
-        )}
+        <label className="block space-y-1">
+          <span className="text-stone-600">Page URL</span>
+          <span className="flex items-center rounded-lg border border-stone-300 focus-within:border-stone-900">
+            <span className="whitespace-nowrap pl-3 text-stone-400">/{client?.slug ?? "client"}/</span>
+            <input value={slug} onChange={(e) => setSlug(e.target.value)} onBlur={() => setSlug(slugify(slug))} required className="min-w-0 flex-1 rounded-lg px-1 py-2 outline-none" />
+          </span>
+          {addressChanged && (
+            <span className="block text-xs text-amber-700">The address changes. The old link will keep working and redirect here.</span>
+          )}
+        </label>
         {error && <p className="text-red-600">{error}</p>}
         <div className="flex justify-end gap-2 pt-1">
           <button type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-stone-600 hover:bg-stone-100">Cancel</button>
           <button disabled={busy || !clientId} className="rounded-lg bg-stone-900 px-4 py-2 font-medium text-white disabled:opacity-50">
             {busy ? "Saving…" : editing ? "Save" : "Create page"}
           </button>
+        </div>
+      </form>
+    </ModalShell>
+  );
+}
+
+function ClientModal({ client, onClose, onSubmit }: { client: ClientItem | null; onClose: () => void; onSubmit: (name: string, slug: string) => Promise<string | null> }) {
+  const [name, setName] = useState(client?.name ?? "");
+  const [slug, setSlug] = useState(client?.slug ?? "");
+  const [slugTouched, setSlugTouched] = useState(!!client);
+  const effective = slugTouched ? slug : slugify(name);
+  const { busy, error, submit } = useSubmit(() => onSubmit(name, slugify(effective)));
+  return (
+    <ModalShell title={client ? "Rename client" : "New client"} onClose={onClose}>
+      <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="space-y-3 text-sm">
+        <label className="block space-y-1">
+          <span className="text-stone-600">Client name</span>
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} className={field} />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-stone-600">URL name</span>
+          <span className="flex items-center rounded-lg border border-stone-300 focus-within:border-stone-900">
+            <span className="whitespace-nowrap pl-3 text-stone-400">pageproof…/</span>
+            <input value={effective} onChange={(e) => { setSlugTouched(true); setSlug(e.target.value); }} onBlur={() => setSlug(slugify(effective))}
+              className="min-w-0 flex-1 rounded-lg px-1 py-2 outline-none" />
+            <span className="pr-3 text-stone-400">/page-name</span>
+          </span>
+          {client && slugify(effective) !== client.slug && (
+            <span className="block text-xs text-amber-700">All of this client’s page addresses change. Old links keep working and redirect.</span>
+          )}
+        </label>
+        {error && <p className="text-red-600">{error}</p>}
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-stone-600 hover:bg-stone-100">Cancel</button>
+          <button disabled={busy || !name.trim()} className="rounded-lg bg-stone-900 px-4 py-2 font-medium text-white disabled:opacity-50">{busy ? "Saving…" : "Save"}</button>
         </div>
       </form>
     </ModalShell>

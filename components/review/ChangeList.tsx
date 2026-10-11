@@ -3,14 +3,14 @@
 import { diffWords } from "diff";
 import { type ChangeEntry, type Content, labelForKey, stripTags } from "@/lib/content-model";
 
-export function assetUrl(slug: string, src: string) {
-  return /^(https?:|\/|data:)/.test(src) ? src : `/t/${slug}/${src}`;
+export function assetUrl(template: string, src: string) {
+  return /^(https?:|\/|data:)/.test(src) ? src : `/t/${template}/${src}`;
 }
 
 export function ChangeList({
-  entries, slug, lists, conflicts, onUndo, empty = "No changes.",
+  entries, template, lists, conflicts, onUndo, empty = "No changes.",
 }: {
-  entries: ChangeEntry[]; slug: string; lists: Content["lists"]; conflicts?: Set<string>;
+  entries: ChangeEntry[]; template: string; lists: Content["lists"]; conflicts?: Set<string>;
   onUndo?: (entry: ChangeEntry) => void; empty?: string;
 }) {
   if (entries.length === 0) return <p className="text-sm text-stone-500">{empty}</p>;
@@ -29,14 +29,14 @@ export function ChangeList({
               {onUndo && <button onClick={() => onUndo(entry)} className="text-xs text-stone-500 underline hover:text-stone-900">Undo</button>}
             </span>
           </div>
-          <EntryBody entry={entry} slug={slug} />
+          <EntryBody entry={entry} template={template} />
         </li>
       ))}
     </ul>
   );
 }
 
-function EntryBody({ entry, slug }: { entry: ChangeEntry; slug: string }) {
+function EntryBody({ entry, template }: { entry: ChangeEntry; template: string }) {
   if (entry.kind === "list") {
     const added = entry.after.filter((id) => !entry.before.includes(id)).length;
     const removed = entry.before.filter((id) => !entry.after.includes(id)).length;
@@ -46,9 +46,9 @@ function EntryBody({ entry, slug }: { entry: ChangeEntry; slug: string }) {
   if (entry.type === "img") {
     return (
       <div className="flex items-center gap-2">
-        {entry.before && <img src={assetUrl(slug, entry.before.v)} alt="" className="h-14 w-20 rounded border border-stone-200 object-cover opacity-60" />}
+        {entry.before && <img src={assetUrl(template, entry.before.v)} alt="" className="h-14 w-20 rounded border border-stone-200 object-cover opacity-60" />}
         <span className="text-stone-400">→</span>
-        <img src={assetUrl(slug, entry.after!.v)} alt="" className="h-14 w-20 rounded border border-stone-200 object-cover" />
+        <img src={assetUrl(template, entry.after!.v)} alt="" className="h-14 w-20 rounded border border-stone-200 object-cover" />
         {entry.before?.alt !== entry.after?.alt && <span className="text-xs text-stone-500">Alt: “{entry.after?.alt}”</span>}
       </div>
     );

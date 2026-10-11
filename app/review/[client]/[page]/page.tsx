@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getRole, getViewer } from "@/lib/auth";
-import { sql } from "@/lib/db";
+import { findByPath } from "@/lib/serve-page";
 import { ReviewApp } from "@/components/review/ReviewApp";
 
-export default async function ReviewPage({ params }: PageProps<"/review/[slug]">) {
-  const { slug } = await params;
+export default async function ReviewPage({ params }: PageProps<"/review/[client]/[page]">) {
+  const { client, page: pageSlug } = await params;
   const viewer = await getViewer();
-  if (!viewer) redirect(`/sign-in?redirect_url=/review/${slug}`);
-  const [page] = await sql`SELECT id, title FROM pages WHERE slug = ${slug}`;
+  if (!viewer) redirect(`/sign-in?redirect_url=/review/${client}/${pageSlug}`);
+  const { page, redirect: moved } = await findByPath(client.toLowerCase(), pageSlug.toLowerCase());
+  if (!page && moved) redirect(`/review${moved}`);
   if (!page) notFound();
   const role = await getRole(viewer, page.id);
   if (!role) {
@@ -24,5 +25,5 @@ export default async function ReviewPage({ params }: PageProps<"/review/[slug]">
       </main>
     );
   }
-  return <ReviewApp pageId={page.id} slug={slug} />;
+  return <ReviewApp pageId={page.id} path={`/${page.client_slug}/${page.slug}`} template={page.template} />;
 }

@@ -16,9 +16,9 @@ function isLive(content: Content, key: string) {
 }
 
 export function EditPanel({
-  slug, role, merged, draft, entries, saveStatus, focusImageKey, onUndo, onImage, onAlt, onLink, onList, onSubmit, onWithdraw, onDiscard, onPublish,
+  template, role, merged, draft, entries, saveStatus, focusImageKey, onUndo, onImage, onAlt, onLink, onList, onSubmit, onWithdraw, onDiscard, onPublish,
 }: {
-  slug: string; role: Role; merged: Content; draft: DraftRow | null; entries: ChangeEntry[]; saveStatus: SaveStatus; focusImageKey: string | null;
+  template: string; role: Role; merged: Content; draft: DraftRow | null; entries: ChangeEntry[]; saveStatus: SaveStatus; focusImageKey: string | null;
   onUndo: (entry: ChangeEntry) => void; onImage: (key: string, file: File) => Promise<void>; onAlt: (key: string, alt: string) => void;
   onLink: (key: string, url: string) => void; onList: (op: ListOp, listKey: string, id: string) => void;
   onSubmit: () => Promise<void>; onWithdraw: () => Promise<void>; onDiscard: () => Promise<void>; onPublish: (note: string) => Promise<void>;
@@ -59,7 +59,7 @@ export function EditPanel({
             {saveStatus === "saving" ? "Saving…" : saveStatus === "saved" ? "Draft saved" : saveStatus === "error" ? <span className="text-red-600">Couldn&apos;t save — retrying on next edit</span> : ""}
           </span>
         </div>
-        <ChangeList entries={entries} slug={slug} lists={merged.lists} onUndo={locked ? undefined : onUndo} empty="Nothing changed yet." />
+        <ChangeList entries={entries} template={template} lists={merged.lists} onUndo={locked ? undefined : onUndo} empty="Nothing changed yet." />
         {entries.length > 0 && !locked && (
           <div className="mt-3 space-y-2">
             {role === "owner" ? (
@@ -87,7 +87,7 @@ export function EditPanel({
             <h3 className="mb-2 text-sm font-semibold">Images ({images.length})</h3>
             <ul className="space-y-2">
               {images.map(([key, field]) => (
-                <ImageRow key={key} slug={slug} label={labelForKey(key, merged.lists)} src={field.v} alt={field.alt ?? ""} highlight={focusImageKey === key}
+                <ImageRow key={key} template={template} label={labelForKey(key, merged.lists)} src={field.v} alt={field.alt ?? ""} highlight={focusImageKey === key}
                   onFile={(file) => onImage(key, file)} onAlt={(alt) => onAlt(key, alt)} />
               ))}
             </ul>
@@ -152,8 +152,8 @@ function IconBtn({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonEl
   );
 }
 
-function ImageRow({ slug, label, src, alt, highlight, onFile, onAlt }: {
-  slug: string; label: string; src: string; alt: string; highlight: boolean; onFile: (f: File) => Promise<void>; onAlt: (alt: string) => void;
+function ImageRow({ template, label, src, alt, highlight, onFile, onAlt }: {
+  template: string; label: string; src: string; alt: string; highlight: boolean; onFile: (f: File) => Promise<void>; onAlt: (alt: string) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -161,7 +161,7 @@ function ImageRow({ slug, label, src, alt, highlight, onFile, onAlt }: {
   return (
     <li ref={(el) => { if (highlight && el) el.scrollIntoView({ block: "nearest", behavior: "smooth" }); }}
       className={`flex gap-3 rounded-lg border bg-white p-2 ${highlight ? "border-orange-400 ring-2 ring-orange-100" : "border-stone-200"}`}>
-      <img src={assetUrl(slug, src)} alt="" className="h-16 w-20 shrink-0 rounded object-cover" />
+      <img src={assetUrl(template, src)} alt="" className="h-16 w-20 shrink-0 rounded object-cover" />
       <div className="min-w-0 flex-1 space-y-1">
         <div className="truncate text-xs text-stone-500">{label}</div>
         <input defaultValue={alt} placeholder="Alt text (describes the image)" onBlur={(e) => e.target.value !== alt && onAlt(e.target.value)}

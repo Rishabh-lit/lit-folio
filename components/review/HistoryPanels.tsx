@@ -7,9 +7,9 @@ import type { Preview, Role, SubmittedDraft, VersionRow } from "./types";
 import { timeAgo } from "./time";
 
 export function HistoryPanel({
-  slug, versions, publishedNumber, role, preview, onPreview, onRestore,
+  template, versions, publishedNumber, role, preview, onPreview, onRestore,
 }: {
-  slug: string; versions: VersionRow[]; publishedNumber: number; role: Role; preview: Preview;
+  template: string; versions: VersionRow[]; publishedNumber: number; role: Role; preview: Preview;
   onPreview: (n: number | null) => void; onRestore: (v: VersionRow) => Promise<void>;
 }) {
   const [busy, setBusy] = useState(false);
@@ -40,7 +40,7 @@ export function HistoryPanel({
               </button>
               {isSelected && (
                 <div className="space-y-3 border-t border-stone-100 p-3">
-                  <ChangeList entries={entries} slug={slug} lists={v.content.lists} empty="First version — nothing to compare." />
+                  <ChangeList entries={entries} template={template} lists={v.content.lists} empty="First version — nothing to compare." />
                   {role === "owner" && !isLive && (
                     <button disabled={busy} onClick={async () => { setBusy(true); try { await onRestore(v); } finally { setBusy(false); } }}
                       className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm font-medium hover:bg-stone-50 disabled:opacity-50">
@@ -58,9 +58,9 @@ export function HistoryPanel({
 }
 
 export function ApprovalsPanel({
-  slug, drafts, published, preview, onPreview, onDecide,
+  template, drafts, published, preview, onPreview, onDecide,
 }: {
-  slug: string; drafts: SubmittedDraft[]; published: Content; preview: Preview;
+  template: string; drafts: SubmittedDraft[]; published: Content; preview: Preview;
   onPreview: (d: SubmittedDraft | null) => void; onDecide: (d: SubmittedDraft, decision: "approve" | "reject", note: string) => Promise<void>;
 }) {
   const [note, setNote] = useState("");
@@ -90,7 +90,7 @@ export function ApprovalsPanel({
             </button>
             {selected && (
               <div className="space-y-3 border-t border-stone-100 p-3">
-                <ChangeList entries={entries} slug={slug} lists={after.lists} conflicts={conflicts} />
+                <ChangeList entries={entries} template={template} lists={after.lists} conflicts={conflicts} />
                 <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Note to the editor (optional)"
                   className="w-full rounded-lg border border-stone-300 p-2 text-sm outline-none focus:border-stone-900" />
                 <div className="flex gap-2">

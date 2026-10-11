@@ -26,12 +26,12 @@ export default async function Dashboard() {
   let clients: ClientItem[];
   let folders: FolderItem[];
   if (viewer.isAdmin) {
-    clients = (await sql`SELECT id, name FROM clients ORDER BY lower(name)`) as ClientItem[];
+    clients = (await sql`SELECT id, name, slug FROM clients ORDER BY lower(name)`) as ClientItem[];
     folders = (await sql`SELECT id, client_id, parent_id, name FROM folders ORDER BY lower(name)`) as FolderItem[];
   } else {
     // Invited people only see the clients and folder paths that lead to their own pages.
     const clientIds = [...new Set(pages.map((p) => p.client_id))];
-    clients = clientIds.length ? ((await sql`SELECT id, name FROM clients WHERE id = ANY(${clientIds}) ORDER BY lower(name)`) as ClientItem[]) : [];
+    clients = clientIds.length ? ((await sql`SELECT id, name, slug FROM clients WHERE id = ANY(${clientIds}) ORDER BY lower(name)`) as ClientItem[]) : [];
     const all = clientIds.length ? ((await sql`SELECT id, client_id, parent_id, name FROM folders WHERE client_id = ANY(${clientIds})`) as FolderItem[]) : [];
     const byId = new Map(all.map((f) => [f.id, f]));
     const keep = new Set<string>();

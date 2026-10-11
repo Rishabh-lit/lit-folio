@@ -10,7 +10,7 @@ export function getTemplate(slug: string) {
 }
 
 export function listTemplates() {
-  return Object.entries(templates).map(([slug, t]) => ({ slug, title: t.title }));
+  return Object.entries(templates).map(([slug, t]) => ({ slug, title: t.title, name: t.name, pageSlug: t.pageSlug }));
 }
 
 /** Reads the default content out of a template's markup. */

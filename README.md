@@ -27,6 +27,16 @@ npm run dev            # syncs designs from library/, then starts http://localho
 
 Nobody merges or deploys to production without the owner's OK.
 
+## Page addresses
+
+Live pages are at **`/<client>/<page>`** (e.g. `/dr-amie/collection-ab-test`), review screens at
+`/review/<client>/<page>`. Each client has a URL name (set when creating/renaming the client) and page
+URL names are unique within a client. Reserved client names: `dashboard`, `review`, `sign-in`,
+`sign-up`, `api`, `t`, `p`.
+
+Old links never break: `/p/<old-slug>` redirects permanently, and renaming a client/page or moving a
+page to another client records a redirect from its previous address (`redirects` table).
+
 ## Local database
 
 Local development always uses the Neon **`dev` branch** — a copy of live data that's safe to change.
@@ -66,7 +76,7 @@ links, page.json) and writes screenshots + `report.md` to `qa-reports/`. Attach 
 
 | Path | Contents |
 |---|---|
-| `app/` | Pages and API routes (dashboard, review, `/p/<slug>` live pages) |
+| `app/` | Pages and API routes: dashboard, `/review/<client>/<page>`, live pages at `/<client>/<page>` |
 | `components/review/` | Review screen: comments, editing, approvals, history |
 | `lib/` | Database, auth, content model, renderer |
 | `scripts/` | Template sync and migrations |

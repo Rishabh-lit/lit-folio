@@ -15,7 +15,7 @@ export default async function SharePage({ params }: PageProps<"/dashboard/pages/
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const [page] = await sql`
-    SELECT p.*, c.name AS client_name FROM pages p JOIN clients c ON c.id = p.client_id WHERE p.id = ${id}`;
+    SELECT p.*, c.name AS client_name, c.slug AS client_slug FROM pages p JOIN clients c ON c.id = p.client_id WHERE p.id = ${id}`;
   if (!page) notFound();
   const members = await sql`SELECT * FROM members WHERE page_id = ${id} ORDER BY created_at`;
   const h = await headers();
@@ -34,11 +34,11 @@ export default async function SharePage({ params }: PageProps<"/dashboard/pages/
           <dl className="mt-3 space-y-3 text-sm">
             <div>
               <dt className="text-stone-500">Live page — anyone with the link can view</dt>
-              <dd><a className="font-mono text-sky-700 hover:underline" href={`/p/${page.slug}`} target="_blank">{origin}/p/{page.slug}</a></dd>
+              <dd><a className="font-mono text-sky-700 hover:underline" href={`/${page.client_slug}/${page.slug}`} target="_blank">{origin}/{page.client_slug}/{page.slug}</a></dd>
             </div>
             <div>
               <dt className="text-stone-500">Review link — invited people sign in here to comment or edit</dt>
-              <dd><a className="font-mono text-sky-700 hover:underline" href={`/review/${page.slug}`}>{origin}/review/{page.slug}</a></dd>
+              <dd><a className="font-mono text-sky-700 hover:underline" href={`/review/${page.client_slug}/${page.slug}`}>{origin}/review/{page.client_slug}/{page.slug}</a></dd>
             </div>
           </dl>
         </section>
