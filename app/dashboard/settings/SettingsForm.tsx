@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import type { NotificationPrefs } from "@/lib/activity";
-import { saveNotificationSettings } from "./actions";
+import { saveNotificationSettings, sendTestEmail } from "./actions";
 
 const EMAIL_OPTIONS: { value: NotificationPrefs["emailMode"]; label: string; hint: string }[] = [
   { value: "instant", label: "Instantly", hint: "An email for each new comment, reply, approval request or approval." },
@@ -46,6 +46,24 @@ export function SettingsForm({ prefs }: { prefs: NotificationPrefs }) {
         </button>
         {state?.saved && !pending && <span className="text-sm text-green-700">Saved</span>}
         {state?.error && <span className="text-sm text-red-600">{state.error}</span>}
+      </div>
+    </form>
+  );
+}
+
+/** "Send me a test email" — checks that email delivery works for this account. */
+export function TestEmailButton({ email }: { email: string }) {
+  const [state, action, pending] = useActionState(sendTestEmail, undefined);
+  return (
+    <form action={action} className="rounded-xl border border-stone-200 bg-white p-5 text-sm">
+      <h2 className="font-medium">Test</h2>
+      <p className="mt-1 text-stone-500">Send a sample notification to <b>{email}</b>.</p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button disabled={pending} className="rounded-lg border border-stone-300 bg-white px-4 py-2 font-medium hover:bg-stone-50 disabled:opacity-50">
+          {pending ? "Sending…" : "Send me a test email"}
+        </button>
+        {state?.sent && !pending && <span className="text-green-700">Sent — check your inbox (and spam).</span>}
+        {state?.error && !pending && <span className="text-red-600">{state.error}</span>}
       </div>
     </form>
   );

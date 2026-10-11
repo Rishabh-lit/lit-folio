@@ -6,13 +6,15 @@ export type Email = { to: string; subject: string; html: string; text: string };
 
 const FROM = () => `Lit Folio <${process.env.EMAIL_FROM || "onboarding@resend.dev"}>`;
 
-export async function sendEmails(emails: Email[]) {
-  if (!emails.length) return;
+/** Returns null when everything was accepted by Resend, otherwise a short reason. */
+export async function sendEmails(emails: Email[]): Promise<string | null> {
+  if (!emails.length) return null;
   const key = process.env.RESEND_API_KEY;
   if (!key) {
     console.info(`email: RESEND_API_KEY not set — skipped ${emails.length} email(s): ${emails.map((e) => e.subject).join(" | ")}`);
-    return;
+    return "Email isn’t set up on this site yet (RESEND_API_KEY missing)";
   }
+  let problem: string | null = null;
   // Resend's batch endpoint takes up to 100 emails per call.
   for (let i = 0; i < emails.length; i += 100) {
     const batch = emails.slice(i, i + 100).map((e) => ({ from: FROM(), to: [e.to], subject: e.subject, html: e.html, text: e.text }));
@@ -22,11 +24,17 @@ export async function sendEmails(emails: Email[]) {
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         body: JSON.stringify(batch),
       });
-      if (!res.ok) console.warn(`email: Resend ${res.status}: ${(await res.text()).slice(0, 300)}`);
+      if (!res.ok) {
+        const body = (await res.text()).slice(0, 300);
+        console.warn(`email: Resend ${res.status}: ${body}`);
+        problem = `Resend said ${res.status}: ${body}`;
+      }
     } catch (err) {
       console.warn("email: send failed", err);
+      problem = "Couldn’t reach Resend";
     }
   }
+  return problem;
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);

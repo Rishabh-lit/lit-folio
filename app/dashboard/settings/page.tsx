@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { getPrefs } from "@/lib/activity";
 import { TopBar } from "../ui";
-import { SettingsForm } from "./SettingsForm";
+import { SettingsForm, TestEmailButton } from "./SettingsForm";
 
 /** Each person's own notification settings (clients, team and admins alike). */
 export default async function SettingsPage() {
@@ -18,6 +18,7 @@ export default async function SettingsPage() {
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">Notification settings</h1>
         <p className="mt-1 text-sm text-stone-500">For <b>{viewer.email}</b>. Only you see and change these.</p>
         <div className="mt-6"><SettingsForm prefs={prefs} /></div>
+        <div className="mt-6"><TestEmailButton email={viewer.email} /></div>
       </main>
     </div>
   );
