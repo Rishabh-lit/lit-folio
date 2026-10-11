@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import type { NotificationPrefs } from "@/lib/activity";
+import { chime } from "@/components/chime";
 import { saveNotificationSettings, sendTestEmail } from "./actions";
 
 const EMAIL_OPTIONS: { value: NotificationPrefs["emailMode"]; label: string; hint: string }[] = [
@@ -23,6 +24,16 @@ export function SettingsForm({ prefs }: { prefs: NotificationPrefs }) {
             <span className="block text-stone-500">The bell and blue dots always work, even with this off.</span>
           </span>
         </label>
+        <label className="mt-3 flex cursor-pointer items-start gap-3 text-sm">
+          <input type="checkbox" name="sound" defaultChecked={prefs.sound} className="mt-0.5 h-4 w-4 accent-stone-900" />
+          <span>
+            Play a sound with pop-ups
+            <span className="block text-stone-500">A soft chime. Your browser plays it only after you’ve clicked somewhere on the page.</span>
+          </span>
+        </label>
+        <button type="button" onClick={() => chime()} className="ml-7 mt-2 rounded-md border border-stone-300 px-2.5 py-1 text-xs font-medium text-stone-600 hover:bg-stone-50">
+          ▶ Play sample
+        </button>
       </section>
 
       <section className="rounded-xl border border-stone-200 bg-white p-5">

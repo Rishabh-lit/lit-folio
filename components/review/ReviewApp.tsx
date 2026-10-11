@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { UserButton } from "@clerk/nextjs";
 import { NotificationBell } from "@/components/NotificationBell";
+import { chime } from "@/components/chime";
 import {
   applyChanges, type ChangeEntry, type Changes, diffContent, duplicateListItem, emptyContent, moveListItem, removeListItem,
 } from "@/lib/content-model";
@@ -69,6 +70,7 @@ export function ReviewApp({ pageId, path, template, lastSeen = null }: { pageId:
             ...fresh.slice(-3).reverse().map((c) => ({ id: c.id, threadId: c.parent_id ?? c.id, author: c.author_name, body: c.body, reply: !!c.parent_id })),
             ...list,
           ].slice(0, 3));
+          if (data.viewer.sound !== false) chime();
         }
       }
       knownComments.current = new Set(data.comments.map((c) => c.id));

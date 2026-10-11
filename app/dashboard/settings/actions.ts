@@ -12,6 +12,7 @@ export async function saveNotificationSettings(_prev: { saved?: boolean; error?:
   const mode = String(formData.get("emailMode"));
   await savePrefs(viewer.email, {
     popups: formData.get("popups") === "on",
+    sound: formData.get("sound") === "on",
     emailMode: mode === "daily" || mode === "off" ? mode : "instant",
   });
   revalidatePath("/dashboard/settings");

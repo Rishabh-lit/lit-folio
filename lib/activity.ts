@@ -114,17 +114,17 @@ export async function lastSeen(email: string, pageId: string): Promise<string | 
   return state ? new Date(state.read_before).toISOString() : null;
 }
 
-export type NotificationPrefs = { popups: boolean; emailMode: "instant" | "daily" | "off" };
+export type NotificationPrefs = { popups: boolean; sound: boolean; emailMode: "instant" | "daily" | "off" };
 
 /** A person's notification settings (defaults: pop-ups on, instant emails). */
 export async function getPrefs(email: string): Promise<NotificationPrefs> {
-  const [row] = await sql`SELECT popups, email_mode FROM notification_state WHERE email = ${email}`;
-  return { popups: row?.popups ?? true, emailMode: row?.email_mode ?? "instant" };
+  const [row] = await sql`SELECT popups, sound, email_mode FROM notification_state WHERE email = ${email}`;
+  return { popups: row?.popups ?? true, sound: row?.sound ?? true, emailMode: row?.email_mode ?? "instant" };
 }
 
 export async function savePrefs(email: string, prefs: NotificationPrefs) {
   await sql`
-    INSERT INTO notification_state (email, read_before, popups, email_mode) VALUES (${email}, now() - interval '3 days', ${prefs.popups}, ${prefs.emailMode})
-    ON CONFLICT (email) DO UPDATE SET popups = EXCLUDED.popups, email_mode = EXCLUDED.email_mode,
+    INSERT INTO notification_state (email, read_before, popups, sound, email_mode) VALUES (${email}, now() - interval '3 days', ${prefs.popups}, ${prefs.sound}, ${prefs.emailMode})
+    ON CONFLICT (email) DO UPDATE SET popups = EXCLUDED.popups, sound = EXCLUDED.sound, email_mode = EXCLUDED.email_mode,
       digest_sent_at = CASE WHEN EXCLUDED.email_mode = 'daily' AND notification_state.email_mode <> 'daily' THEN now() ELSE notification_state.digest_sent_at END`;
 }

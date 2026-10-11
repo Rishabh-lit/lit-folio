@@ -19,7 +19,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/pages/[id]/stat
           FROM comments WHERE page_id = ${id} ORDER BY created_at ASC`,
       markPageSeen(viewer.email, id),
     ]);
-    const { popups } = await getPrefs(viewer.email);
+    const { popups, sound } = await getPrefs(viewer.email);
     const submitted = can.publish(role)
       ? await sql`SELECT d.id, d.author_email, d.author_name, d.changes, d.submitted_at, d.base_version_id, v.content AS base_content
                   FROM drafts d JOIN versions v ON v.id = d.base_version_id
@@ -28,7 +28,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/pages/[id]/stat
       : [];
     return Response.json({
       page: { id: page.id, slug: page.slug, title: page.title, path, template: page.template },
-      viewer: { email: viewer.email, name: viewer.name, popups },
+      viewer: { email: viewer.email, name: viewer.name, popups, sound },
       role,
       published,
       myDraft,

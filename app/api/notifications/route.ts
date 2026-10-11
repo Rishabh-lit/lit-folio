@@ -7,7 +7,7 @@ export async function GET() {
     const viewer = await getViewer();
     if (!viewer) throw new HttpError(401, "Sign in required");
     const [items, prefs] = await Promise.all([getActivity(viewer), getPrefs(viewer.email)]);
-    return Response.json({ items, unread: items.filter((i) => i.unread).length, popups: prefs.popups }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ items, unread: items.filter((i) => i.unread).length, popups: prefs.popups, sound: prefs.sound }, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     return apiError(err);
   }

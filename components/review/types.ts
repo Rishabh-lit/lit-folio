@@ -31,7 +31,7 @@ export type SubmittedDraft = {
 
 export type ReviewState = {
   page: { id: string; slug: string; title: string; path: string; template: string };
-  viewer: { email: string; name: string; popups?: boolean };
+  viewer: { email: string; name: string; popups?: boolean; sound?: boolean };
   role: Role;
   published: { id: string; number: number; content: Content };
   myDraft: DraftRow | null;

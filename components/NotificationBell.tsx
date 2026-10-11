@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { chime } from "./chime";
 import { timeAgo } from "@/components/review/time";
 
 type Item = {
@@ -35,12 +37,15 @@ export function NotificationBell({ currentPageId }: { currentPageId?: string } =
     try {
       const res = await fetch("/api/notifications", { cache: "no-store" });
       if (!res.ok) return;
-      const data = (await res.json()) as { items: Item[]; unread: number; popups: boolean };
+      const data = (await res.json()) as { items: Item[]; unread: number; popups: boolean; sound: boolean };
       setItems(data.items);
       setUnread(data.unread);
       if (known.current) {
         const fresh = data.items.filter((i) => i.unread && !known.current!.has(keyOf(i)) && i.pageId !== currentPageId);
-        if (data.popups && fresh.length) setPopups((list) => [...fresh.slice(0, 3), ...list].slice(0, 3));
+        if (data.popups && fresh.length) {
+          setPopups((list) => [...fresh.slice(0, 3), ...list].slice(0, 3));
+          if (data.sound) chime();
+        }
       }
       known.current = new Set([...(known.current ?? []), ...data.items.map(keyOf)]);
     } catch {
@@ -132,8 +137,9 @@ export function NotificationBell({ currentPageId }: { currentPageId?: string } =
         </div>
       )}
 
-      {popups.length > 0 && (
-        <div className="fixed bottom-5 right-5 z-50 flex w-[min(360px,calc(100vw-40px))] flex-col gap-2">
+      {/* Rendered into <body>: the top bar's backdrop blur would otherwise trap position:fixed inside it. */}
+      {popups.length > 0 && createPortal(
+        <div className="fixed bottom-5 right-5 z-[60] flex w-[min(360px,calc(100vw-40px))] flex-col gap-2">
           {popups.map((i) => (
             <div key={keyOf(i)} role="status" className="flex gap-3 rounded-xl border border-stone-200 bg-white p-3 text-sm text-stone-800 shadow-xl">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-blue-600 text-xs font-semibold uppercase text-white">{i.actor[0]}</span>
@@ -145,7 +151,8 @@ export function NotificationBell({ currentPageId }: { currentPageId?: string } =
               <button onClick={() => setPopups((l) => l.filter((x) => x !== i))} className="h-6 w-6 shrink-0 rounded text-stone-400 hover:bg-stone-100 hover:text-stone-700" aria-label="Dismiss">×</button>
             </div>
           ))}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
