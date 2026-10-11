@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PageProof System Map</title>
+<title>Lit Folio System Map</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -101,13 +101,13 @@
 </style>
 </head>
 <body>
-<!-- Local copy of the PageProof system map. Open this file in a browser; the flowcharts are drawn by
+<!-- Local copy of the Lit Folio system map. Open this file in a browser; the flowcharts are drawn by
      Mermaid (loaded from a CDN, so an internet connection is needed for the diagrams). -->
 
 
 <div class="page">
   <header class="top">
-    <span class="eyebrow">PageProof · system overview · local copy · 11 Oct 2026</span>
+    <span class="eyebrow">Lit Folio · system overview · local copy · 11 Oct 2026</span>
     <h1>How a Figma design becomes a live page clients can review</h1>
     <p class="lede">Five flows make up the system: the services it runs on, building a page from Figma, shipping any change safely, client collaboration on a live page, and who can do what. The last section lists what is done and what is waiting.</p>
     <nav class="toc" aria-label="Sections">
@@ -126,43 +126,33 @@
     <div class="stage-head">
       <span class="num">·</span>
       <h2>Links</h2>
-      <p>The repo and pull requests are private: open them while signed in to GitHub as Rishabh-lit. Preview links need a Vercel sign-in.</p>
+      <p>The repo and pull requests are private: open them while signed in to GitHub as Rishabh-lit.</p>
     </div>
     <div class="links">
-      <a class="link" href="https://github.com/Rishabh-lit/pageproof-app" target="_blank" rel="noopener">
+      <a class="link" href="https://lit-folio.vercel.app" target="_blank" rel="noopener">
+        <span class="link-kind">Live site</span>
+        <span class="link-name">lit-folio.vercel.app</span>
+        <span class="link-desc">Dashboard and live client pages (live database)</span>
+      </a>
+      <a class="link" href="https://lit-folio-review.vercel.app" target="_blank" rel="noopener">
+        <span class="link-kind">Review site</span>
+        <span class="link-name">lit-folio-review.vercel.app</span>
+        <span class="link-desc">The <span class="mono">review</span> branch, on the test database</span>
+      </a>
+      <a class="link" href="https://github.com/Rishabh-lit/lit-folio" target="_blank" rel="noopener">
         <span class="link-kind">GitHub repo</span>
-        <span class="link-name">Rishabh-lit/pageproof-app</span>
+        <span class="link-name">Rishabh-lit/lit-folio</span>
         <span class="link-desc">App code and every page design (<span class="mono">library/</span>)</span>
       </a>
-      <a class="link" href="https://github.com/Rishabh-lit/pageproof-app/pull/1" target="_blank" rel="noopener">
-        <span class="link-kind">Pull request #1 · waiting for merge</span>
-        <span class="link-name">Phase 2: safety rails</span>
-        <span class="link-desc">QA script, test database, preview lock</span>
+      <a class="link" href="https://github.com/Rishabh-lit/lit-folio/pulls" target="_blank" rel="noopener">
+        <span class="link-kind">Pull requests</span>
+        <span class="link-name">Open and merged changes</span>
+        <span class="link-desc">Every change waits here for approval</span>
       </a>
-      <a class="link" href="https://github.com/Rishabh-lit/pageproof-app/pull/2" target="_blank" rel="noopener">
-        <span class="link-kind">Pull request #2 · merge after #1</span>
-        <span class="link-name">Phase 3: PageProof + /client/page</span>
-        <span class="link-desc">New addresses, redirects, PageProof name</span>
-      </a>
-      <a class="link" href="https://github.com/Rishabh-lit/pageproof-app/pull/3" target="_blank" rel="noopener">
-        <span class="link-kind">Pull request #3 · merge after #2</span>
-        <span class="link-name">Figma review step</span>
-        <span class="link-desc">Review report before coding, QA gate</span>
-      </a>
-      <a class="link" href="https://page-studio-git-phase-3-pageproof-urls-rishabh-lit.vercel.app" target="_blank" rel="noopener">
-        <span class="link-kind">Preview · Phase 3</span>
-        <span class="link-name">page-studio-git-phase-3-pageproof-urls…</span>
-        <span class="link-desc">Try <span class="mono">/dr-amie/collection-ab-test</span></span>
-      </a>
-      <a class="link" href="https://page-studio-git-phase-2-safety-rails-rishabh-lit.vercel.app" target="_blank" rel="noopener">
-        <span class="link-kind">Preview · Phase 2</span>
-        <span class="link-name">page-studio-git-phase-2-safety-rails…</span>
-        <span class="link-desc">Uses the test database</span>
-      </a>
-      <a class="link" href="https://page-studio-rho.vercel.app" target="_blank" rel="noopener">
-        <span class="link-kind">Live site · today</span>
-        <span class="link-name">page-studio-rho.vercel.app</span>
-        <span class="link-desc">Dashboard and live pages</span>
+      <a class="link" href="https://vercel.com/rishabh-lit/lit-folio" target="_blank" rel="noopener">
+        <span class="link-kind">Hosting</span>
+        <span class="link-name">Vercel project lit-folio</span>
+        <span class="link-desc">Deployments, domains, settings</span>
       </a>
       <a class="link" href="https://github.com/Rishabh-lit/pageproof-pages" target="_blank" rel="noopener">
         <span class="link-kind">GitHub repo · archived</span>
@@ -182,14 +172,14 @@
 <pre class="mermaid">
 flowchart LR
   FIG["Figma design file"] -->|"design data + images"| BUILD["Page built in code<br/>library/clients/client/page/"]
-  BUILD --> REPO[("GitHub<br/>Rishabh-lit/pageproof-app")]
-  REPO -->|"push a branch"| PREV["Vercel PREVIEW<br/>private link"]
-  REPO -->|"merge into main"| PROD["Vercel PRODUCTION<br/>live site"]
+  BUILD --> REPO[("GitHub<br/>Rishabh-lit/lit-folio")]
+  REPO -->|"merge into review"| PREV["REVIEW site<br/>lit-folio-review.vercel.app"]
+  REPO -->|"merge review into main"| PROD["LIVE site<br/>lit-folio.vercel.app"]
   PREV --> DEVDB[("Neon dev branch<br/>test data")]
   PROD --> LIVEDB[("Neon main<br/>live data")]
   PROD --> CLERK["Clerk<br/>login + invites"]
   PROD --> BLOB["Vercel Blob<br/>uploaded images"]
-  PROD --> VIS["Public visitors<br/>/client/page"]
+  PROD --> VIS["Public visitors<br/>/client/folder/page"]
   PROD --> TEAM["You, team, clients<br/>dashboard + review"]
 </pre>
     </div>
@@ -218,11 +208,11 @@ flowchart TD
   E --> F["Tag editable content<br/>text, images, links, repeat lists"]
   F --> G{"npm run qa<br/>5 screen widths, Figma diff,<br/>files, links, editing check"}
   G -->|"FAIL"| D
-  G -->|"PASS"| H["Push branch → private preview link"]
+  G -->|"PASS"| H["Merge into review<br/>lit-folio-review.vercel.app"]
   H --> I{"You review the preview"}
   I -->|"changes needed"| D
-  I -->|"approved"| J["You merge the pull request"]
-  J --> K["Live site rebuilds<br/>new design appears in 'New page'"]
+  I -->|"approved"| J["You merge review into main"]
+  J --> K["lit-folio.vercel.app rebuilds<br/>new design appears in 'New page'"]
   K --> L["Create the page in the dashboard<br/>pick client, folder, URL"]
 </pre>
     </div>
@@ -242,20 +232,20 @@ flowchart TD
     <div class="diagram">
 <pre class="mermaid">
 flowchart LR
-  W["Work on a branch"] --> P["git push"]
-  P --> V["Vercel builds a PREVIEW<br/>private, Vercel login needed"]
+  W["Work on a branch"] --> P["Merge into review"]
+  P --> V["Vercel builds the REVIEW site<br/>lit-folio-review.vercel.app"]
   V --> S{"Safety lock:<br/>DATABASE_URL_PREVIEW set?"}
   S -->|"no"| X["Build refuses to start<br/>live data never touched"]
-  S -->|"yes"| R["Preview runs on the dev database<br/>page-studio-git-branch link"]
-  R --> PR["Pull request on GitHub"]
+  S -->|"yes"| R["Review site runs on the dev database"]
+  R --> PR["Pull request: review → main"]
   PR --> M{"You merge into main?"}
   M -->|"not yet"| W
-  M -->|"merge"| LIVE["Vercel deploys PRODUCTION<br/>live database, live URL"]
+  M -->|"merge"| LIVE["Vercel deploys lit-folio.vercel.app<br/>live database"]
   LIVE --> MIG["Database updates run once<br/>safe to re-run"]
 </pre>
     </div>
     <div class="rule" role="note">
-      <p><strong>Approval rule.</strong> Your merge into <code>main</code> is the approval. Claude never merges, pushes to <code>main</code>, deploys to production or claims a new web address without asking you first.</p>
+      <p><strong>Approval rule.</strong> Your merge of <code>review</code> into <code>main</code> is the approval. Claude never merges, pushes to <code>main</code>, deploys to production or claims a new web address without asking you first.</p>
     </div>
   </section>
 
@@ -286,7 +276,7 @@ flowchart TD
     </div>
     <div class="notes">
       <div class="note"><h3>Conflict check</h3><p>If two people changed the same text, the approval screen flags it before you publish.</p></div>
-      <div class="note"><h3>Addresses never break</h3><p>Pages live at <code>/client/page</code>. Renaming or moving a page redirects its old address, and old <code>/p/…</code> links redirect too.</p></div>
+      <div class="note"><h3>Addresses never break</h3><p>Pages live at <code>/client/folder/page</code>; <code>/client/page</code> works as a short link. Renaming or moving a page or folder redirects its old address, and old <code>/p/…</code> links redirect too.</p></div>
       <div class="note"><h3>Organising</h3><p>Dashboard sidebar: clients, nested folders, search, filter and sort for hundreds of pages.</p></div>
     </div>
   </section>
@@ -295,15 +285,15 @@ flowchart TD
     <div class="stage-head">
       <span class="num">5</span>
       <h2>Who can do what</h2>
-      <p>Most of your team and all clients only ever use PageProof itself. GitHub and Vercel are for whoever builds and ships.</p>
+      <p>Most of your team and all clients only ever use Lit Folio itself. GitHub and Vercel are for whoever builds and ships.</p>
     </div>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Role</th><th>Uses</th><th>Can do</th><th>Cannot do</th></tr></thead>
         <tbody>
-          <tr><td>Owner (you)</td><td>PageProof, GitHub, Vercel</td><td>Everything: clients, folders, pages, invites, approve and publish, restore versions, merge to go live</td><td>Nothing is off limits</td></tr>
-          <tr><td>Editor</td><td>PageProof</td><td>Comment, edit content on shared pages, submit drafts for approval</td><td>Publish, change design, see other pages</td></tr>
-          <tr><td>Commenter</td><td>PageProof</td><td>View shared pages, comment, reply, resolve</td><td>Edit content or design</td></tr>
+          <tr><td>Owner (you)</td><td>Lit Folio, GitHub, Vercel</td><td>Everything: clients, folders, pages, invites, approve and publish, restore versions, merge to go live</td><td>Nothing is off limits</td></tr>
+          <tr><td>Editor</td><td>Lit Folio</td><td>Comment, edit content on shared pages, submit drafts for approval</td><td>Publish, change design, see other pages</td></tr>
+          <tr><td>Commenter</td><td>Lit Folio</td><td>View shared pages, comment, reply, resolve</td><td>Edit content or design</td></tr>
           <tr><td>Builder (Claude or a developer)</td><td>GitHub, local copy</td><td>Build pages and features on branches, run QA, open pull requests</td><td>Merge or deploy to production without the owner's OK</td></tr>
           <tr><td>Public visitor</td><td>Live page link</td><td>View the published page</td><td>Anything else</td></tr>
         </tbody>
@@ -322,8 +312,8 @@ flowchart TD
         <thead><tr><th>Where</th><th>Address</th><th>Database</th><th>Who sees it</th><th>Updated when</th></tr></thead>
         <tbody>
           <tr><td>Local</td><td class="mono">localhost:3000</td><td>Neon <span class="mono">dev</span></td><td>Only you, on your computer</td><td>Optional, mainly for building</td></tr>
-          <tr><td>Preview</td><td class="mono">page-studio-git-&lt;branch&gt;…vercel.app</td><td>Neon <span class="mono">dev</span></td><td>People signed in to your Vercel account</td><td>Every push to a branch</td></tr>
-          <tr><td>Production</td><td class="mono">page-studio-rho.vercel.app<br/>(planned: pageproof.vercel.app)</td><td>Neon <span class="mono">main</span> (live)</td><td>Everyone with the link</td><td>Only when you merge into main</td></tr>
+          <tr><td>Review</td><td class="mono">lit-folio-review.vercel.app</td><td>Neon <span class="mono">dev</span></td><td>Anyone with the link (hidden from search engines)</td><td>Every merge into <span class="mono">review</span></td></tr>
+          <tr><td>Live</td><td class="mono">lit-folio.vercel.app</td><td>Neon <span class="mono">main</span> (live)</td><td>Everyone with the link</td><td>Only when you merge review into main</td></tr>
         </tbody>
       </table>
     </div>
@@ -339,22 +329,20 @@ flowchart TD
       <table>
         <thead><tr><th>Item</th><th>State</th><th>Next step</th></tr></thead>
         <tbody>
-          <tr><td>Phase 1 · GitHub record</td><td><span class="pill ok">Done</span></td><td>Repo <span class="mono">pageproof-app</span> holds code and designs</td></tr>
-          <tr><td>Phase 2 · Safety rails</td><td><span class="pill wait">Waiting for merge</span></td><td>Review preview, merge PR #1</td></tr>
-          <tr><td>Phase 3 · PageProof name + /client/page URLs</td><td><span class="pill wait">Waiting for merge</span></td><td>Review preview, merge PR #2 after #1</td></tr>
-          <tr><td>Figma review step (PR #3)</td><td><span class="pill wait">Waiting for merge</span></td><td>Merge after PR #2</td></tr>
-          <tr><td>pageproof.vercel.app address</td><td><span class="pill wait">Needs your OK</span></td><td>Claim after Phase 3 is live</td></tr>
-          <tr><td>Phase 4 · Weekly content backups</td><td><span class="pill later">Planned</span></td><td>Automatic export to a private backup repo</td></tr>
+          <tr><td>GitHub record, safety rails, client URLs, Figma review step, test-data refresh</td><td><span class="pill ok">Live</span></td><td>Merged 11 Oct 2026</td></tr>
+          <tr><td>Lit Folio name, folder addresses, lit-folio domains</td><td><span class="pill wait">In review</span></td><td>Check on the review site, then merge into main</td></tr>
+          <tr><td>Weekly content backups</td><td><span class="pill later">Planned</span></td><td>Automatic export to a private backup repo</td></tr>
           <tr><td>Compress uploaded images</td><td><span class="pill later">Planned</span></td><td>Convert client uploads to WebP</td></tr>
+          <tr><td>Sign-in box title</td><td><span class="pill wait">Your action</span></td><td>Rename the Clerk application to “Lit Folio”</td></tr>
+          <tr><td>Database display name</td><td><span class="pill wait">Your action</span></td><td>Vercel → Storage → rename to lit-folio-db (optional)</td></tr>
           <tr><td>Login out of development mode</td><td><span class="pill later">Later</span></td><td>Needs a custom domain</td></tr>
           <tr><td>Team deploys + commercial use</td><td><span class="pill later">Later</span></td><td>Vercel Pro when clients are billed or teammates push</td></tr>
-          <tr><td>Collection page questions</td><td><span class="pill ok">Answered</span></td><td>Random goal tags, keep page numbers, links later, 2 cards per row on phones</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
-  <footer>PageProof · repo <a href="https://github.com/Rishabh-lit/pageproof-app" target="_blank" rel="noopener" class="mono">github.com/Rishabh-lit/pageproof-app</a> · hosting Vercel project <span class="mono">page-studio</span> · data Neon (US-East).</footer>
+  <footer>Lit Folio · repo <a href="https://github.com/Rishabh-lit/lit-folio" target="_blank" rel="noopener" class="mono">github.com/Rishabh-lit/lit-folio</a> · hosting Vercel project <span class="mono">lit-folio</span> · data Neon (US-East).</footer>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>

@@ -1,7 +1,7 @@
-# PageProof — Pages
+# Lit Folio — Pages
 
-Every page design built from Figma for PageProof, organised by client: its HTML/CSS/JS,
-optimised images and a `page.json` card. This folder is part of the PageProof app repo — a page
+Every page design built from Figma for Lit Folio, organised by client: its HTML/CSS/JS,
+optimised images and a `page.json` card. This folder is part of the Lit Folio app repo — a page
 goes live when its pull request is merged into `main` (the owner's approval), after review on the
 private Vercel preview.
 
@@ -14,8 +14,8 @@ private Vercel preview.
 | 3 | **Record answers** in `page.json` → `review` (status `answered`) | Claude | — |
 | 4 | **Build** on branch `page/<client>-<page>`: desktop matches Figma; tablet/mobile designed; images → WebP; editable content tagged | Claude | — |
 | 5 | **Verify**: measured positions vs Figma, side-by-side screenshots, `npm run qa` | Claude | QA has no FAIL |
-| 6 | **Push** → private Vercel preview → owner reviews | Claude → Owner | — |
-| 7 | **Merge** the pull request → live site; design appears under **New page** in the dashboard | Owner | Owner's merge is the approval |
+| 6 | **Merge into `review`** → https://lit-folio-review.vercel.app (test database) → owner checks | Claude → Owner | — |
+| 7 | **Merge `review` into `main`** → https://lit-folio.vercel.app; design appears under **New page** in the dashboard | Owner | Owner's merge is the approval |
 | 8 | **Create the page** in the dashboard under its client/folder | Owner or Claude | — |
 
 
