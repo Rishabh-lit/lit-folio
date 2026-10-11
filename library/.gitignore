@@ -1,0 +1,6 @@
+.DS_Store
+# Full-size originals live in Figma or the shared drive, never in git
+*.psd
+*.tiff
+*.fig
+/originals/

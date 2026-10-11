@@ -1,12 +1,27 @@
 // Creates/updates the database schema. Safe to run repeatedly (runs on every build).
 import { neon } from "@neondatabase/serverless";
 
-const url = process.env.DATABASE_URL;
+// Vercel previews migrate the Neon dev branch (DATABASE_URL_PREVIEW), never the live database.
+const isPreview = process.env.VERCEL_ENV === "preview";
+if (isPreview && !process.env.DATABASE_URL_PREVIEW) {
+  console.error("migrate: preview build without DATABASE_URL_PREVIEW — refusing to touch the live database");
+  process.exit(1);
+}
+const url = isPreview ? process.env.DATABASE_URL_PREVIEW : process.env.DATABASE_URL;
 if (!url) {
   console.log("migrate: DATABASE_URL not set, skipping");
   process.exit(0);
 }
+// Only touch the live database from a real Vercel build. Locally, migrate the `dev` branch
+// explicitly (DATABASE_ENV=dev), so a local `npm run build` can never change live data.
+if (!process.env.VERCEL && process.env.DATABASE_ENV !== "dev") {
+  console.log("migrate: skipped (local build without DATABASE_ENV=dev). Use `npm run migrate:dev` for the dev branch.");
+  process.exit(0);
+}
 const sql = neon(url);
+// Log which database this run targets (Neon endpoint id only — no credentials).
+const endpoint = (url.match(/@([^./]+)/)?.[1] ?? "unknown").replace(/-pooler$/, "");
+console.log(`migrate: target ${isPreview ? "PREVIEW → dev branch" : process.env.VERCEL ? "PRODUCTION → live" : "local → dev branch"} (endpoint ${endpoint})`);
 
 const statements = [
   `CREATE TABLE IF NOT EXISTS clients (

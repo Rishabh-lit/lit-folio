@@ -1,0 +1,11 @@
+{
+  "template": "demo-event",
+  "name": "Growth Summit 2026 — Event (demo)",
+  "client": "Demo Client",
+  "clientSlug": "demo-client",
+  "pageSlug": "growth-summit",
+  "status": "deployed",
+  "figma": null,
+  "originals": null,
+  "notes": "Demo content for testing the platform; placeholder images."
+}

@@ -50,3 +50,6 @@ next-env.d.ts
 /.agents
 /.claude
 /skills-lock.json
+
+# Local QA output (screenshots + report), attach to PRs instead of committing
+/qa-reports

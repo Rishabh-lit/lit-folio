@@ -1,4 +1,4 @@
-// Reads every page design from the pageproof-pages library (library/clients/<client>/<page>/),
+// Reads every page design from library/clients/<client>/<page>/,
 // copies its assets (minus index.html and page.json) to public/t/<template>/ so they're served
 // from the CDN, and bundles each design's HTML into lib/templates.generated.ts.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -10,7 +10,7 @@ const clientsDir = join(root, "library", "clients");
 const publicDir = join(root, "public", "t");
 
 if (!existsSync(clientsDir)) {
-  console.error("sync: library/clients not found. Run `git submodule update --init` to fetch pageproof-pages.");
+  console.error("sync: library/clients not found — the page designs folder is missing.");
   process.exit(1);
 }
 

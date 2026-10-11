@@ -1,0 +1,11 @@
+{
+  "template": "demo-restaurant",
+  "name": "Saffron & Stone — Restaurant (demo)",
+  "client": "Demo Client",
+  "clientSlug": "demo-client",
+  "pageSlug": "saffron-and-stone",
+  "status": "deployed",
+  "figma": null,
+  "originals": null,
+  "notes": "Demo content for testing the platform; placeholder images."
+}

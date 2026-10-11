@@ -1,0 +1,14 @@
+{
+  "template": "dr-amie-t2",
+  "name": "T2 Sales Page — Trial Results",
+  "client": "Dr. Amie",
+  "clientSlug": "dr-amie",
+  "pageSlug": "t2-sales-page",
+  "status": "deployed",
+  "figma": {
+    "file": "https://www.figma.com/design/HoUmRbLKaDXik7thETG0Dm/Dr-Amie---Jill--002",
+    "node": "5659:2"
+  },
+  "originals": null,
+  "notes": "Desktop frame only in Figma; tablet/mobile layouts designed in code."
+}
