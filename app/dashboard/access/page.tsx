@@ -23,7 +23,7 @@ export default async function AccessPage({ searchParams }: PageProps<"/dashboard
   const q = (typeof sp.q === "string" ? sp.q : "").trim().toLowerCase();
   const clientId = typeof sp.client === "string" && /^[0-9a-f-]{36}$/i.test(sp.client) ? sp.client : null;
   const clients = await sql`SELECT id, name FROM clients ORDER BY lower(name)`;
-  const grants = (await listGrants({ clientId })).filter((g) => !q || g.email.includes(q));
+  const grants = (await listGrants({ clientId })).filter((g) => g.role !== "team" && (!q || g.email.includes(q)));
 
   const people = new Map<string, Grant[]>();
   for (const g of grants) people.set(g.email, [...(people.get(g.email) ?? []), g]);
@@ -33,8 +33,8 @@ export default async function AccessPage({ searchParams }: PageProps<"/dashboard
       <TopBar />
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         <Link href="/dashboard" className="text-sm text-stone-500 hover:text-stone-900">← Dashboard</Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Access</h1>
-        <p className="mt-1 text-sm text-stone-500">Everyone you’ve invited and what they can open. Click a person to see or remove their access.</p>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Client access</h1>
+        <p className="mt-1 text-sm text-stone-500">Clients and other people you’ve invited, and what they can open. Click a person to see or remove their access. Your own team is on the <Link href="/dashboard/team" className="underline">Team</Link> screen.</p>
 
         <form className="mt-6 flex flex-wrap items-center gap-2">
           <input name="q" defaultValue={q} placeholder="Search by email…" className={`${control} min-w-[220px] flex-1`} />

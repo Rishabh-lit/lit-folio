@@ -6,7 +6,7 @@ export type Grant = {
   id: string;
   kind: "page" | "folder" | "client";
   email: string;
-  role: "editor" | "commenter";
+  role: "team" | "editor" | "commenter";
   invitedBy: string;
   createdAt: string;
   clientId: string;
@@ -20,6 +20,11 @@ export type Grant = {
   /** Pages this grant currently opens. */
   pageIds: string[];
 };
+
+export const ROLE_LABEL: Record<string, string> = { team: "Team · can publish", editor: "Can edit content", commenter: "Can comment" };
+
+/** How the viewer is described on share screens. */
+export const viewerLabel = (v: { isOwner?: boolean; isAdmin: boolean }) => (v.isOwner ? "Owner" : v.isAdmin ? "Admin" : "Team");
 
 type Folder = { id: string; client_id: string; parent_id: string | null; name: string };
 type Page = { id: string; title: string; client_id: string; folder_id: string | null };

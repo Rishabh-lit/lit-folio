@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { accessiblePages, getViewer } from "@/lib/auth";
+import { accessiblePages, getViewer, ownerEmails } from "@/lib/auth";
+import { Tree } from "@/lib/sharing";
 import { sql } from "@/lib/db";
 import { listTemplates } from "@/lib/render";
 import { DashboardApp, type ClientItem, type FolderItem, type PageItem } from "./DashboardApp";
@@ -19,15 +20,19 @@ export default async function Dashboard() {
         FROM pages p LEFT JOIN versions v ON v.id = p.published_version_id`) as PageItem[];
   } else {
     // Pages shared directly, through a folder, or through the whole client.
-    const access = await accessiblePages(viewer.email);
+    const access = await accessiblePages(viewer.email, viewer.isTeam);
     const roleOf = new Map(access.map((a) => [a.page_id, a.role]));
     pages = access.length
       ? ((await sql`
           SELECT p.id, p.slug, p.title, p.client_id, p.folder_id, p.updated_at, p.created_at, v.number AS version,
             (SELECT count(*)::int FROM comments m WHERE m.page_id = p.id AND m.parent_id IS NULL AND NOT m.resolved) AS open_comments,
-            0 AS pending
+            (SELECT count(*)::int FROM drafts d WHERE d.page_id = p.id AND d.status = 'submitted') AS pending
           FROM pages p LEFT JOIN versions v ON v.id = p.published_version_id
-          WHERE p.id = ANY(${[...roleOf.keys()]})`) as PageItem[]).map((p) => ({ ...p, role: roleOf.get(p.id) ?? null }))
+          WHERE p.id = ANY(${[...roleOf.keys()]})`) as PageItem[]).map((p) => {
+            const role = roleOf.get(p.id) ?? null;
+            // Only people who can approve see how many changes are waiting.
+            return { ...p, role, pending: role === "team" ? p.pending : 0 };
+          })
       : [];
   }
 
@@ -49,9 +54,23 @@ export default async function Dashboard() {
     folders = all.filter((f) => keep.has(f.id)).sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  const peopleCount = viewer.isAdmin
-    ? Number((await sql`SELECT count(*) AS n FROM (SELECT email FROM members UNION SELECT email FROM folder_members) e`)[0].n)
-    : 0;
+  const [counts] = viewer.isAdmin
+    ? await sql`SELECT
+        (SELECT count(*) FROM (SELECT email FROM members WHERE role <> 'team' UNION SELECT email FROM folder_members WHERE role <> 'team') e)::int AS people,
+        (SELECT count(*) FROM team)::int + ${ownerEmails().length}::int AS team`
+    : [{ people: 0, team: 0 }];
+
+  // Where a team member may share with clients: whole clients and folders (with subfolders) assigned to them.
+  const manage = { clients: [] as string[], folders: [] as string[] };
+  if (viewer.isTeam) {
+    const grants = await sql`SELECT client_id, folder_id FROM folder_members WHERE email = ${viewer.email} AND role = 'team'`;
+    manage.clients = grants.filter((g) => !g.folder_id).map((g) => g.client_id);
+    const tree = new Tree(folders);
+    manage.folders = [...new Set([
+      ...folders.filter((f) => manage.clients.includes(f.client_id)).map((f) => f.id),
+      ...grants.filter((g) => g.folder_id).flatMap((g) => [...tree.descendants(g.folder_id)]),
+    ])];
+  }
 
   return (
     <div className="flex h-dvh flex-col">
@@ -59,7 +78,9 @@ export default async function Dashboard() {
       <Suspense>
       <DashboardApp
         isAdmin={viewer.isAdmin}
-        peopleCount={peopleCount}
+        peopleCount={counts.people}
+        teamCount={counts.team}
+        manage={manage}
         pages={pages.map((p) => ({ ...p, updated_at: new Date(p.updated_at).toISOString(), created_at: new Date(p.created_at).toISOString() }))}
         clients={clients}
         folders={folders}

@@ -32,8 +32,9 @@ const FILTERS: Record<Filter, string> = { all: "All pages", pending: "Awaiting a
 const control = "rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-stone-900";
 const field = `w-full ${control}`;
 
-export function DashboardApp({ isAdmin, peopleCount, pages, clients, folders, templates }: {
-  isAdmin: boolean; peopleCount: number; pages: PageItem[]; clients: ClientItem[]; folders: FolderItem[]; templates: TemplateItem[];
+export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, pages, clients, folders, templates }: {
+  isAdmin: boolean; peopleCount: number; teamCount: number; manage: { clients: string[]; folders: string[] };
+  pages: PageItem[]; clients: ClientItem[]; folders: FolderItem[]; templates: TemplateItem[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -77,6 +78,10 @@ export function DashboardApp({ isAdmin, peopleCount, pages, clients, folders, te
     setToast(msg);
     setTimeout(() => setToast(""), 3500);
   };
+
+  // Admins share anything; team members share what's assigned to them.
+  const canShareClient = (cid: string) => isAdmin || manage.clients.includes(cid);
+  const canShareFolder = (fid: string) => isAdmin || manage.folders.includes(fid);
 
   // ---- derived structure ----------------------------------------------------------------------
   const clientById = useMemo(() => new Map(clients.map((c) => [c.id, c])), [clients]);
@@ -166,10 +171,10 @@ export function DashboardApp({ isAdmin, peopleCount, pages, clients, folders, te
               caret={kids ? (open ? "▾" : "▸") : null}
               onCaret={() => setCollapsed((s) => { const n = new Set(s); if (n.has(f.id)) n.delete(f.id); else n.add(f.id); return n; })}
               onClick={() => selectScope(f.client_id, f.id)}
-              menuId={isAdmin ? `folder:${f.id}` : null}
+              menuId={canShareFolder(f.id) ? `folder:${f.id}` : null}
               menuOpen={menu === `folder:${f.id}`}
               setMenu={setMenu}
-              items={[
+              items={!isAdmin ? [["Share folder", () => router.push(`/dashboard/folders/${f.id}`)]] : [
                 ["Share folder", () => router.push(`/dashboard/folders/${f.id}`)],
                 ["New subfolder", () => newFolder(f.client_id, f.id)],
                 ["New page here", () => setModal({ kind: "page", page: null, clientId: f.client_id, folderId: f.id })],
@@ -202,10 +207,10 @@ export function DashboardApp({ isAdmin, peopleCount, pages, clients, folders, te
               caret={hasFolders ? (open ? "▾" : "▸") : null}
               onCaret={() => setCollapsed((s) => { const n = new Set(s); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; })}
               onClick={() => selectScope(c.id, null)}
-              menuId={isAdmin ? `client:${c.id}` : null}
+              menuId={canShareClient(c.id) ? `client:${c.id}` : null}
               menuOpen={menu === `client:${c.id}`}
               setMenu={setMenu}
-              items={[
+              items={!isAdmin ? [["Share client", () => router.push(`/dashboard/clients/${c.id}`)]] : [
                 ["Share client", () => router.push(`/dashboard/clients/${c.id}`)],
                 ["New folder", () => newFolder(c.id, null)],
                 ["New page", () => setModal({ kind: "page", page: null, clientId: c.id, folderId: null })],
@@ -230,8 +235,15 @@ export function DashboardApp({ isAdmin, peopleCount, pages, clients, folders, te
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-4 w-4 text-stone-500" aria-hidden>
           <circle cx="7.5" cy="7" r="3" /><path d="M2 16.5c.6-2.8 2.8-4.5 5.5-4.5s4.9 1.7 5.5 4.5" /><path d="M13 4.2a3 3 0 0 1 0 5.6M15 12.4c1.5.6 2.6 2 3 4.1" />
         </svg>
-        Access
-        <span className="ml-auto text-xs text-stone-400">{peopleCount} {peopleCount === 1 ? "person" : "people"}</span>
+        Client access
+        <span className="ml-auto text-xs text-stone-400">{peopleCount}</span>
+      </Link>
+      <Link href="/dashboard/team" className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-stone-700 hover:bg-stone-100 hover:text-stone-900">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-4 w-4 text-stone-500" aria-hidden>
+          <path d="M10 2.5 3.5 5v4.5c0 4 2.8 7 6.5 8 3.7-1 6.5-4 6.5-8V5L10 2.5Z" /><path d="m7.2 10 2 2 3.6-3.8" />
+        </svg>
+        Team
+        <span className="ml-auto text-xs text-stone-400">{teamCount}</span>
       </Link>
     </div>
   );
@@ -263,7 +275,7 @@ export function DashboardApp({ isAdmin, peopleCount, pages, clients, folders, te
                 </span>
               ))}
             </div>
-            {isAdmin && scopeClient && (
+            {scopeClient && (folderId ? canShareFolder(folderId) : canShareClient(scopeClient.id)) && (
               <Link href={folderId ? `/dashboard/folders/${folderId}` : `/dashboard/clients/${scopeClient.id}`} className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium hover:bg-stone-50">
                 {folderId ? "Share folder" : "Share client"}
               </Link>
@@ -312,7 +324,7 @@ export function DashboardApp({ isAdmin, peopleCount, pages, clients, folders, te
                 <div key={p.id} className="grid grid-cols-1 gap-x-4 gap-y-2 border-b border-stone-100 px-4 py-3 last:border-b-0 lg:grid-cols-[minmax(0,1fr)_200px_170px_90px_auto] lg:items-center">
                   <div className="min-w-0">
                     <Link href={`/review${pathOf(p)}`} className="block truncate font-medium hover:underline">{p.title}</Link>
-                    <div className="truncate text-xs text-stone-500">{pathOf(p)} · v{p.version}{p.role && ` · you can ${p.role === "editor" ? "edit" : "comment"}`}</div>
+                    <div className="truncate text-xs text-stone-500">{pathOf(p)} · v{p.version}{p.role && ` · ${p.role === "team" ? "you manage" : `you can ${p.role === "editor" ? "edit" : "comment"}`}`}</div>
                   </div>
                   <button onClick={() => selectScope(p.client_id, p.folder_id)} title={`${client?.name ?? ""}${path.map((f) => ` › ${f.name}`).join("")} — click to show this folder`} className="min-w-0 truncate text-left text-xs text-stone-500 hover:text-stone-900">
                     {client?.name}{path.map((f) => ` › ${f.name}`).join("")}
@@ -325,7 +337,7 @@ export function DashboardApp({ isAdmin, peopleCount, pages, clients, folders, te
                   <span className="text-xs text-stone-500">{timeAgo(p.updated_at)}</span>
                   <div className="flex items-center gap-1 whitespace-nowrap lg:w-[250px] lg:justify-end">
                     <a href={pathOf(p)} target="_blank" className="rounded-lg px-2.5 py-1.5 text-sm text-stone-600 hover:bg-stone-100">View live</a>
-                    {isAdmin && <Link href={`/dashboard/pages/${p.id}`} className="rounded-lg px-2.5 py-1.5 text-sm text-stone-600 hover:bg-stone-100">Share</Link>}
+                    {(isAdmin || p.role === "team") && <Link href={`/dashboard/pages/${p.id}`} className="rounded-lg px-2.5 py-1.5 text-sm text-stone-600 hover:bg-stone-100">Share</Link>}
                     <Link href={`/review${pathOf(p)}`} className="rounded-lg bg-stone-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-stone-700">Open</Link>
                     {isAdmin && (
                       <Menu

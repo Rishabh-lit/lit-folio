@@ -1,19 +1,18 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { getViewer } from "@/lib/auth";
+import { canManage, getViewer } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { listGrants, Tree, type Grant } from "@/lib/sharing";
+import { listGrants, ROLE_LABEL, Tree, viewerLabel, type Grant } from "@/lib/sharing";
 import { removeGroupMemberAction } from "./actions";
 import { InviteForm } from "./forms";
 import { TopBar, timeAgo } from "./ui";
 
-const roleLabel = (role: string) => (role === "editor" ? "Can edit content" : "Can comment");
 
 /** Share screen for a whole client (folderId null) or one folder and everything inside it. */
 export async function GroupShare({ clientId, folderId }: { clientId: string; folderId: string | null }) {
   const viewer = await getViewer();
   if (!viewer) redirect("/sign-in");
-  if (!viewer.isAdmin) redirect("/dashboard");
+  if (!(await canManage(viewer, { clientId, folderId }))) redirect("/dashboard");
 
   const [client] = await sql`SELECT id, name FROM clients WHERE id = ${clientId}`;
   if (!client) notFound();
@@ -56,17 +55,19 @@ export async function GroupShare({ clientId, folderId }: { clientId: string; fol
           <ul className="mt-5 divide-y divide-stone-100">
             <li className="flex items-center justify-between py-3 text-sm">
               <span>{viewer.email} <span className="text-stone-400">(you)</span></span>
-              <span className="text-stone-500">Owner</span>
+              <span className="text-stone-500">{viewerLabel(viewer)}</span>
             </li>
             {here.map((g) => (
               <li key={g.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                 <span className="min-w-0 truncate">{g.email} <span className="text-stone-400">· invited {timeAgo(g.createdAt)}</span></span>
                 <span className="flex items-center gap-3">
-                  <span className="text-stone-500">{roleLabel(g.role)}</span>
-                  <form action={removeGroupMemberAction}>
-                    <input type="hidden" name="memberId" value={g.id} />
-                    <button className="rounded-md px-2 py-1 text-red-600 hover:bg-red-50">Remove</button>
-                  </form>
+                  <span className="text-stone-500">{ROLE_LABEL[g.role]}</span>
+                  {(g.role !== "team" || viewer.isAdmin) && (
+                    <form action={removeGroupMemberAction}>
+                      <input type="hidden" name="memberId" value={g.id} />
+                      <button className="rounded-md px-2 py-1 text-red-600 hover:bg-red-50">Remove</button>
+                    </form>
+                  )}
                 </span>
               </li>
             ))}
@@ -79,8 +80,8 @@ export async function GroupShare({ clientId, folderId }: { clientId: string; fol
                   <li key={g.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                     <span className="min-w-0 truncate">{g.email} <span className="text-stone-400">· via {g.label}</span></span>
                     <span className="flex items-center gap-3">
-                      <span className="text-stone-500">{roleLabel(g.role)}</span>
-                      <Link href={g.manageHref} className="rounded-md px-2 py-1 text-stone-600 hover:bg-stone-100">Manage</Link>
+                      <span className="text-stone-500">{ROLE_LABEL[g.role]}</span>
+                      {viewer.isAdmin && <Link href={g.manageHref} className="rounded-md px-2 py-1 text-stone-600 hover:bg-stone-100">Manage</Link>}
                     </span>
                   </li>
                 ))}

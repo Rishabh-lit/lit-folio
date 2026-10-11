@@ -120,6 +120,18 @@ const statements = [
   `CREATE UNIQUE INDEX IF NOT EXISTS folder_members_unique ON folder_members (client_id, folder_id, email) NULLS NOT DISTINCT`,
   `CREATE INDEX IF NOT EXISTS folder_members_email ON folder_members (email)`,
   `CREATE INDEX IF NOT EXISTS members_email ON members (email)`,
+  // Your team: admins see and manage everything; team members review and publish only the clients,
+  // folders or pages assigned to them (stored as role 'team' in members / folder_members).
+  `CREATE TABLE IF NOT EXISTS team (
+    email text PRIMARY KEY,
+    role text NOT NULL CHECK (role IN ('admin', 'member')),
+    added_by text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `ALTER TABLE members DROP CONSTRAINT IF EXISTS members_role_check`,
+  `ALTER TABLE members ADD CONSTRAINT members_role_check CHECK (role IN ('editor', 'commenter', 'team'))`,
+  `ALTER TABLE folder_members DROP CONSTRAINT IF EXISTS folder_members_role_check`,
+  `ALTER TABLE folder_members ADD CONSTRAINT folder_members_role_check CHECK (role IN ('editor', 'commenter', 'team'))`,
 ];
 
 for (const statement of statements) await sql.query(statement);
