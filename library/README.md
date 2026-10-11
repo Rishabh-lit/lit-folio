@@ -5,7 +5,19 @@ optimised images and a `page.json` card. This folder is part of the PageProof ap
 goes live when its pull request is merged into `main` (the owner's approval), after review on the
 private Vercel preview.
 
-## Layout
+## Process for a new page
+
+| # | Step | Who | Gate |
+|---|---|---|---|
+| 1 | **Intake**: Figma link (with `node-id`) + brief: client, page name, link targets, notes | Owner | Figma desktop app open on the file |
+| 2 | **Figma review**: structure, sizes, assets, fonts, interactions, gaps, questions — sent as a report using [FIGMA_REVIEW.md](FIGMA_REVIEW.md) | Claude | **Wait for the owner's answers before coding** |
+| 3 | **Record answers** in `page.json` → `review` (status `answered`) | Claude | — |
+| 4 | **Build** on branch `page/<client>-<page>`: desktop matches Figma; tablet/mobile designed; images → WebP; editable content tagged | Claude | — |
+| 5 | **Verify**: measured positions vs Figma, side-by-side screenshots, `npm run qa` | Claude | QA has no FAIL |
+| 6 | **Push** → private Vercel preview → owner reviews | Claude → Owner | — |
+| 7 | **Merge** the pull request → live site; design appears under **New page** in the dashboard | Owner | Owner's merge is the approval |
+| 8 | **Create the page** in the dashboard under its client/folder | Owner or Claude | — |
+
 
 ```
 clients/
@@ -30,6 +42,7 @@ clients/
 | `figma` | `{ "file": "<figma url>", "node": "<node id>" }` — Figma is the master for design images |
 | `originals` | Link to a shared-drive folder for originals that aren't in Figma (client photos etc.), or `null` |
 | `notes` | Open questions and decisions |
+| `review` | The Figma review: `{ "status": "sent" \| "answered" \| "not-needed", "date": "YYYY-MM-DD", "questions": [{ "q": "…", "answer": "…" }] }` — see [FIGMA_REVIEW.md](FIGMA_REVIEW.md) |
 
 ## Editable content
 
