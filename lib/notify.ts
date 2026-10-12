@@ -97,6 +97,7 @@ async function viewerFor(email: string): Promise<Viewer> {
 const LINE: Record<Activity["kind"], string> = {
   comment: "commented on", reply: "replied on", submitted: "sent changes for approval on",
   approved: "approved your changes on", rejected: "sent back your changes on", published: "published a new version of",
+  status: "changed the status of",
 };
 
 /** Daily summary for everyone who chose it: what's new since their last summary. */
