@@ -8,7 +8,7 @@ import { desktopNotify, pageHidden } from "./desktop-notify";
 import { timeAgo } from "@/components/review/time";
 
 type Item = {
-  id: string; pageId: string; kind: "comment" | "reply" | "submitted" | "approved" | "rejected" | "published";
+  id: string; pageId: string; kind: "comment" | "reply" | "submitted" | "approved" | "rejected" | "published" | "status";
   pageTitle: string; href: string; actor: string; text: string | null; at: string; unread: boolean;
 };
 
@@ -19,6 +19,7 @@ const VERB: Record<Item["kind"], string> = {
   approved: "approved your changes on",
   rejected: "sent back your changes on",
   published: "published a new version of",
+  status: "changed the status of",
 };
 
 const keyOf = (i: Item) => `${i.kind}:${i.id}`;

@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { clerkClient } from "@clerk/nextjs/server";
 import { sql } from "@/lib/db";
-import { canManage, getViewer, HttpError, ownerEmails } from "@/lib/auth";
+import { canManage, getRole, getViewer, HttpError, ownerEmails } from "@/lib/auth";
+import { isStatus, statusOf } from "@/lib/status";
 import { createPage } from "@/lib/pages";
 import { slugify, slugProblem } from "@/lib/slugs";
 import { pagePath } from "@/lib/serve-page";
@@ -388,4 +389,22 @@ export async function removeTeamMemberAction(formData: FormData) {
   revalidatePath("/dashboard/team");
   revalidatePath("/dashboard/access");
   revalidatePath("/dashboard");
+}
+
+// ---- page status -----------------------------------------------------------------------------
+/** Sets a page's status. Allowed for the owner, admins and the page's clients — not team members. */
+export async function setPageStatusAction(pageId: string, status: string): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: "Please sign in again" };
+  if (!UUID.test(pageId) || !isStatus(status)) return { error: "Unknown status" };
+  if (!viewer.isAdmin && (viewer.isTeam || !(await getRole(viewer, pageId)))) return { error: "You can’t change this page’s status" };
+  const [page] = await sql`SELECT status FROM pages WHERE id = ${pageId}`;
+  if (!page) return { error: "Page not found" };
+  if (page.status === status) return {};
+  await sql`UPDATE pages SET status = ${status} WHERE id = ${pageId}`;
+  await sql`
+    INSERT INTO page_status_log (page_id, status, changed_by_email, changed_by_name)
+    VALUES (${pageId}, ${status}, ${viewer.email}, ${viewer.name})`;
+  revalidatePath("/dashboard");
+  return { slug: statusOf(status).label };
 }

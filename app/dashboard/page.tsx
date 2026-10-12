@@ -16,7 +16,8 @@ export default async function Dashboard() {
   let pages: PageItem[];
   if (viewer.isAdmin) {
     pages = (await sql`
-        SELECT p.id, p.slug, p.title, p.client_id, p.folder_id, p.updated_at, p.created_at, v.number AS version, NULL AS role,
+        SELECT p.id, p.slug, p.title, p.client_id, p.folder_id, p.updated_at, p.created_at, v.number AS version, p.status,
+          (SELECT json_build_object('by', l.changed_by_name, 'at', l.created_at) FROM page_status_log l WHERE l.page_id = p.id ORDER BY l.created_at DESC LIMIT 1) AS status_change, NULL AS role,
           (SELECT count(*)::int FROM comments m WHERE m.page_id = p.id AND m.parent_id IS NULL AND NOT m.resolved) AS open_comments,
           (SELECT count(*)::int FROM drafts d WHERE d.page_id = p.id AND d.status = 'submitted') AS pending
         FROM pages p LEFT JOIN versions v ON v.id = p.published_version_id`) as PageItem[];
@@ -26,14 +27,16 @@ export default async function Dashboard() {
     const roleOf = new Map(access.map((a) => [a.page_id, a.role]));
     pages = access.length
       ? ((await sql`
-          SELECT p.id, p.slug, p.title, p.client_id, p.folder_id, p.updated_at, p.created_at, v.number AS version,
+          SELECT p.id, p.slug, p.title, p.client_id, p.folder_id, p.updated_at, p.created_at, v.number AS version, p.status,
+          (SELECT json_build_object('by', l.changed_by_name, 'at', l.created_at) FROM page_status_log l WHERE l.page_id = p.id ORDER BY l.created_at DESC LIMIT 1) AS status_change,
             (SELECT count(*)::int FROM comments m WHERE m.page_id = p.id AND m.parent_id IS NULL AND NOT m.resolved) AS open_comments,
             (SELECT count(*)::int FROM drafts d WHERE d.page_id = p.id AND d.status = 'submitted') AS pending
           FROM pages p LEFT JOIN versions v ON v.id = p.published_version_id
           WHERE p.id = ANY(${[...roleOf.keys()]})`) as PageItem[]).map((p) => {
             const role = roleOf.get(p.id) ?? null;
             // Only people who can approve see how many changes are waiting.
-            return { ...p, role, pending: role === "team" ? p.pending : 0 };
+            // Team members don't see page status.
+            return { ...p, role, pending: role === "team" ? p.pending : 0, ...(viewer.isTeam ? { status: null, status_change: null } : {}) };
           })
       : [];
   }
@@ -88,6 +91,7 @@ export default async function Dashboard() {
         peopleCount={counts.people}
         teamCount={counts.team}
         manage={manage}
+        showStatus={!viewer.isTeam}
         testSite={viewer.isAdmin && isTestSite()}
         pages={pages.map((p) => ({ ...p, updated_at: new Date(p.updated_at).toISOString(), created_at: new Date(p.created_at).toISOString() }))}
         clients={clients}

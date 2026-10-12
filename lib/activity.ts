@@ -2,12 +2,13 @@ import "server-only";
 import { accessiblePages, type Viewer } from "./auth";
 import { sql } from "./db";
 import { pagePaths } from "./serve-page";
+import { statusOf } from "./status";
 
 /** Something another person did on a page the viewer can open. Built from comments, drafts and
  *  versions, so nothing extra has to be recorded when it happens. */
 export type Activity = {
   id: string;
-  kind: "comment" | "reply" | "submitted" | "approved" | "rejected" | "published";
+  kind: "comment" | "reply" | "submitted" | "approved" | "rejected" | "published" | "status";
   pageId: string;
   pageTitle: string;
   /** Review address, e.g. /review/dr-amie/t2-sales-page */
@@ -36,6 +37,8 @@ export async function getActivity(viewer: Viewer, limit = 50): Promise<Activity[
   const { ids, approver } = await scope(viewer);
   if (!ids.length) return [];
   const approverIds = [...approver];
+  // Page status is hidden from team members, so are its notifications.
+  const statusIds = viewer.isTeam ? [] : ids;
   const me = viewer.email;
 
   const [state] = await sql`
@@ -66,6 +69,11 @@ export async function getActivity(viewer: Viewer, limit = 50): Promise<Activity[
       FROM versions v LEFT JOIN drafts d ON d.id = v.draft_id
       WHERE v.page_id = ANY(${ids}) AND v.source <> 'import' AND v.published_by <> ${me}
         AND d.author_email IS DISTINCT FROM ${me}
+      UNION ALL
+      -- status changes (owner, admins and clients only)
+      SELECT l.id::text, 'status', l.page_id, l.changed_by_name, l.status, l.created_at
+      FROM page_status_log l
+      WHERE l.page_id = ANY(${statusIds}) AND l.changed_by_email <> ${me}
     )
     SELECT e.*, p.title AS page_title, e.at > greatest(${state.read_before}::timestamptz, coalesce(s.seen_at, '-infinity')) AS unread
     FROM events e
@@ -83,7 +91,7 @@ export async function getActivity(viewer: Viewer, limit = 50): Promise<Activity[
     pageTitle: r.page_title,
     href: `/review${paths.get(r.page_id) ?? ""}`,
     actor: r.actor,
-    text: r.text ? String(r.text).slice(0, 160) : null,
+    text: r.kind === "status" ? statusOf(r.text).label : r.text ? String(r.text).slice(0, 160) : null,
     at: new Date(r.at).toISOString(),
     unread: r.unread,
   }));
