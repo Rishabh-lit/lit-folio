@@ -281,6 +281,9 @@ h1, h2, h3, p, .stat__text > *, .tracked__list li span, .marquee li span, .compa
   .hero__bg-product img { position: absolute; top: -114.6px; left: calc(var(--bx) - 1643px); height: 918.4px; width: auto; max-width: none; }
   .hero__badge { display: block; position: absolute; top: 108px; left: calc(var(--bx) + 69px); width: 176px; height: 177.25px; max-width: none; transform: rotate(14.81deg); }
   .hero__media { display: none; }
+  /* A replaced hero image (different shape from the designed composite) fills the visible right-hand part
+     of the hero; the left side fades under the text like the original. */
+  .hero__bg-product img[data-img-custom] { top: 0; left: auto; right: 0; width: 62%; height: 100%; aspect-ratio: auto !important; object-fit: cover; object-position: center; }
 
   .hero__inner { padding-top: 82px; padding-bottom: 82px; }
   .rating { gap: 16px; }
@@ -316,6 +319,7 @@ h1, h2, h3, p, .stat__text > *, .tracked__list li span, .marquee li span, .compa
   .rebuilt { display: block; min-height: 555px; --bx: min(70.8%, calc(50% + 400px)); }
   .rebuilt__bg { position: absolute; inset: 0; height: auto; margin: 0; -webkit-mask-image: linear-gradient(to right, rgba(0,0,0,0) .5%, rgba(0,0,0,.3) 13.5%, #000 65.7%); mask-image: linear-gradient(to right, rgba(0,0,0,0) .5%, rgba(0,0,0,.3) 13.5%, #000 65.7%); }
   .rebuilt__bg img { position: absolute; top: 0; left: calc(var(--bx) - 1360px); width: auto; height: 588.4px; max-width: none; object-fit: fill; }
+  .rebuilt__bg img[data-img-custom] { left: auto; right: 0; width: 70%; height: 100%; aspect-ratio: auto !important; object-fit: cover; object-position: center; }
   .rebuilt__inner { padding-top: 87px; padding-bottom: 85px; }
   .rebuilt__title { max-width: 9.24em; font-size: clamp(58px, 3.75vw, 72px); line-height: 1.0833; }
   .br-desk { display: inline; }

@@ -31,6 +31,8 @@ export type SubmittedDraft = {
 
 export type ReviewState = {
   page: { id: string; slug: string; title: string; path: string; template: string };
+  /** Pixel size of each editable image's original design, by field key (for size recommendations). */
+  imageSizes?: Record<string, [number, number]>;
   viewer: { email: string; name: string; popups?: boolean; sound?: boolean };
   role: Role;
   published: { id: string; number: number; content: Content };

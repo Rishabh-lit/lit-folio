@@ -55,6 +55,14 @@ Mark anything clients may change; everything else is locked design.
 | `data-edit-link="key"` | Link `href` |
 | `data-edit-list="key"` | Repeatable children — child N owns keys `key.N` / `key.N.field` |
 
+### Replaceable images
+Clients can upload any shape of image, so every `data-edit-img` must still look right with a different one:
+- A replaced image gets `data-img-custom`, keeps the **original's box shape** (`aspect-ratio` from the original
+  file) and fills it with `object-fit: cover`. Add `data-edit-img-fit="contain"` for logos/icons (fit inside, no crop).
+- If CSS positions an image with fixed pixel offsets for its exact original size (e.g. a wide composite behind
+  text), add a `[data-img-custom]` rule that puts replacements in a sensible box — see the T2 hero/rebuilt rules.
+- The editor shows the recommended size (the original's pixels) and warns on small or differently shaped uploads.
+
 ## Rules
 
 - Commit **optimised** images only (WebP for photos, SVG for icons). Full-size originals stay

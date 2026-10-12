@@ -3,6 +3,7 @@ import { apiError, can, requirePageAccess } from "@/lib/auth";
 import { getMyDraft, getPublished } from "@/lib/pages";
 import { pagePath } from "@/lib/serve-page";
 import { getPrefs, markPageSeen } from "@/lib/activity";
+import { getTemplate } from "@/lib/render";
 
 export async function GET(_req: Request, ctx: RouteContext<"/api/pages/[id]/state">) {
   try {
@@ -28,6 +29,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/pages/[id]/stat
       : [];
     return Response.json({
       page: { id: page.id, slug: page.slug, title: page.title, path, template: page.template },
+      imageSizes: getTemplate(page.template)?.imgs ?? {},
       viewer: { email: viewer.email, name: viewer.name, popups, sound },
       role,
       published,
