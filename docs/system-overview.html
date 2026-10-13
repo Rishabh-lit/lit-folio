@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lit Folio Overview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6f7f9; --surface: #ffffff; --ink: #17202b; --muted: #5a6573; --line: #dde2e8;
+    --req: #0f6e78; --req-soft: #e2f1f2;
+    --data: #1d6b3a; --data-soft: #e1f2e6;
+    --mail: #a1580a; --mail-soft: #fbefdc;
+    --ship: #6b3fa0; --ship-soft: #efe7f8;
+    --test: #8a6d00; --test-soft: #fbf5d8;
+    --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f141a; --surface: #161d25; --ink: #e6ebf0; --muted: #98a4b2; --line: #2a3440;
+      --req: #5cc2cc; --req-soft: #15333a; --data: #7fd49a; --data-soft: #173323;
+      --mail: #f0b35a; --mail-soft: #3a2a14; --ship: #c3a2ef; --ship-soft: #2b2140; --test: #e8cf6a; --test-soft: #352f14;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--sans); overflow: hidden; }
+
+  /* The map is drawn on a fixed 1600 × 1000 canvas and scaled to fit the window. */
+  #stage { position: absolute; inset: 0; }
+  #canvas { position: absolute; left: 50%; top: 50%; width: 1600px; height: 1000px; transform-origin: center center; }
+  svg#wires { position: absolute; inset: 0; width: 1600px; height: 1000px; pointer-events: none; overflow: visible; }
+
+  header { position: absolute; left: 24px; top: 14px; right: 24px; display: flex; align-items: baseline; gap: 16px; }
+  header h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; }
+  .legend { margin-left: auto; display: flex; gap: 14px; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 18px; height: 3px; border-radius: 2px; display: inline-block; }
+
+  .col-title { position: absolute; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .zone { position: absolute; border: 1px dashed var(--line); border-radius: 14px; }
+  .zone > .zone-label { position: absolute; top: -9px; left: 12px; padding: 0 6px; background: var(--bg); font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .04em; }
+
+  .box { position: absolute; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font-size: 12px; line-height: 1.35; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .box h3 { margin: 0 0 3px; font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .box p { margin: 0; color: var(--muted); }
+  .box code { font-family: var(--mono); font-size: 11px; color: var(--ink); }
+  .box ul { margin: 3px 0 0; padding-left: 15px; color: var(--muted); }
+  .box li { margin: 1px 0; }
+  .tag { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 999px; letter-spacing: .02em; }
+  .t-live { background: var(--data-soft); color: var(--data); }
+  .t-test { background: var(--test-soft); color: var(--test); }
+  .t-mail { background: var(--mail-soft); color: var(--mail); }
+  .t-ship { background: var(--ship-soft); color: var(--ship); }
+  .t-req { background: var(--req-soft); color: var(--req); }
+
+  .person { border-left: 4px solid var(--req); }
+  .live { border-left: 4px solid var(--data); }
+  .test { border-left: 4px solid var(--test); }
+  .mail { border-left: 4px solid var(--mail); }
+  .ship { border-left: 4px solid var(--ship); }
+
+  .wire { fill: none; stroke-width: 1.8; }
+  .wire.req { stroke: var(--req); }
+  .wire.data { stroke: var(--data); }
+  .wire.mail { stroke: var(--mail); stroke-dasharray: 5 4; }
+  .wire.ship { stroke: var(--ship); }
+  .wire.test { stroke: var(--test); stroke-dasharray: 2 4; stroke-width: 2.2; }
+  .wlabel { font: 500 10.5px var(--sans); fill: var(--ink); }
+  .wlabel-bg { fill: var(--bg); opacity: .92; }
+  .foot { position: absolute; left: 24px; right: 24px; bottom: 10px; font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+<div id="stage">
+<div id="canvas">
+  <header>
+    <h1>Lit Folio — how everything connects</h1>
+    <p>One view: who opens what, where it runs, where data and emails go, and how pages ship.</p>
+    <div class="legend">
+      <span><i style="background:var(--req)"></i>Opens / asks</span>
+      <span><i style="background:var(--data)"></i>Reads & saves data</span>
+      <span><i style="background:var(--mail)"></i>Notifications & email</span>
+      <span><i style="background:var(--ship)"></i>Build & ship</span>
+      <span><i style="background:var(--test)"></i>Test copy</span>
+    </div>
+  </header>
+
+  <!-- PEOPLE -->
+  <div class="box person" id="owner" style="left:24px; top:92px; width:212px">
+    <h3>Owner & admins</h3>
+    <p>See and manage everything: pages, status, Team, Client access, Trash, approvals.</p>
+  </div>
+  <div class="box person" id="team" style="left:24px; top:196px; width:212px">
+    <h3>Team members</h3>
+    <p>Only assigned clients / folders / pages. Comment, edit, approve & publish, share with clients, duplicate. No status, no delete.</p>
+  </div>
+  <div class="box person" id="clients" style="left:24px; top:330px; width:212px">
+    <h3>Clients</h3>
+    <p>Only pages shared with them. Comment or edit content (never design); edits wait for approval. Can change status.</p>
+  </div>
+  <div class="box person" id="visitors" style="left:24px; top:462px; width:212px">
+    <h3>Public visitors</h3>
+    <p>Anyone with a page link. View only — no sign-in.</p>
+  </div>
+  <div class="box mail" id="inbox" style="left:1400px; top:448px; width:180px">
+    <h3>Email inbox</h3>
+    <p>Instant emails or a 9 AM daily summary, per person. Goes to everyone once a sending domain is set up (owner only until then).</p>
+  </div>
+
+  <!-- BROWSER -->
+  <div class="zone" style="left:290px; top:76px; width:350px; height:620px"><span class="zone-label">WHAT THEY OPEN · lit-folio.vercel.app <span class="tag t-live">LIVE</span></span></div>
+  <div class="box live" id="livepage" style="left:304px; top:92px; width:322px">
+    <h3>Live page</h3>
+    <p><code>/client/folder/page</code> · short link <code>/client/page</code> · old links redirect · Trash = link off</p>
+  </div>
+  <div class="box" id="dashboard" style="left:304px; top:170px; width:322px">
+    <h3>Dashboard <code>/dashboard</code></h3>
+    <ul>
+      <li>Pages by client & folder · search · filters · <b>Status</b></li>
+      <li>Share page / folder / client · Duplicate · Move to Trash</li>
+      <li>Admin: Client access · Team · Trash · Settings</li>
+    </ul>
+  </div>
+  <div class="box" id="reviewscreen" style="left:304px; top:300px; width:322px">
+    <h3>Review screen <code>/review/…</code></h3>
+    <ul>
+      <li>Comments & pins · text highlights · resolve</li>
+      <li>Edit text / images / links → draft → <b>Approvals</b> → publish</li>
+      <li>History: every version, restore</li>
+    </ul>
+  </div>
+  <div class="box mail" id="bell" style="left:304px; top:430px; width:322px">
+    <h3>Notifications in the browser</h3>
+    <p>Bell + unread dots + NEW tags · pop-ups with chime · desktop notifications (Mac) when the tab is in the background. Checks every 30 s.</p>
+  </div>
+  <div class="box test" id="reviewsite" style="left:304px; top:556px; width:322px">
+    <h3>Review site <span class="tag t-test">TEST DATA</span></h3>
+    <p><code>lit-folio-review.vercel.app</code> — same app from the <code>review</code> branch, using the <b>Neon dev</b> test database. Admin → Refresh test data copies live → test.</p>
+  </div>
+
+  <!-- APP -->
+  <div class="zone" style="left:712px; top:76px; width:360px; height:620px"><span class="zone-label">THE APP · Vercel (Next.js)</span></div>
+  <div class="box" id="proxy" style="left:726px; top:92px; width:332px">
+    <h3>Front door <code>proxy.ts</code></h3>
+    <p>Checks sign-in (Clerk) · old address <code>page-studio-rho</code> → <code>lit-folio</code> · review site hidden from search engines</p>
+  </div>
+  <div class="box" id="render" style="left:726px; top:178px; width:332px">
+    <h3>Page renderer</h3>
+    <p>Design from <code>library/</code> + content from the database → HTML. Replaced images keep the design’s box shape.</p>
+  </div>
+  <div class="box" id="api" style="left:726px; top:268px; width:332px">
+    <h3>Actions & API</h3>
+    <p>Comments · drafts & approvals · versions · uploads · sharing & team · status · trash/restore · <code>/api/notifications</code></p>
+  </div>
+  <div class="box" id="access" style="left:726px; top:358px; width:332px">
+    <h3>Access rules</h3>
+    <p>Owner/Admin → everything · Team → assigned scope (approve) · Client → shared pages · strongest invite wins</p>
+  </div>
+  <div class="box mail" id="notify" style="left:726px; top:448px; width:332px">
+    <h3>Notification engine</h3>
+    <p>Activity from comments, drafts, versions, status. Instant emails after each action (respects each person’s settings).</p>
+  </div>
+  <div class="box mail" id="cron" style="left:726px; top:548px; width:332px">
+    <h3>Daily job · 9 AM India <span class="tag t-mail">cron</span></h3>
+    <p>Daily-summary emails · empties Trash older than 30 days</p>
+  </div>
+
+  <!-- SERVICES -->
+  <div class="col-title" style="left:1148px; top:62px">SERVICES & DATA</div>
+  <div class="col-title" style="left:24px; top:62px">PEOPLE</div>
+  <div class="box" id="clerk" style="left:1148px; top:92px; width:206px">
+    <h3>Clerk</h3>
+    <p>Sign-in & invitation emails (“Lit Folio”). Development mode until a custom domain.</p>
+  </div>
+  <div class="box live" id="dbmain" style="left:1148px; top:206px; width:206px">
+    <h3>Neon Postgres · <code>main</code> <span class="tag t-live">LIVE</span></h3>
+    <p>Clients, folders, pages, versions, drafts, comments, access, team, status, notifications.</p>
+  </div>
+  <div class="box test" id="dbdev" style="left:1400px; top:206px; width:180px">
+    <h3>Neon · <code>dev</code> <span class="tag t-test">TEST</span></h3>
+    <p>Test copy used by the review site. Refreshed from live on demand.</p>
+  </div>
+  <div class="box" id="blob" style="left:1148px; top:346px; width:206px">
+    <h3>Vercel Blob</h3>
+    <p>Images uploaded in the editor (shared by live and test).</p>
+  </div>
+  <div class="box mail" id="resend" style="left:1148px; top:448px; width:206px">
+    <h3>Resend <span class="tag t-mail">email</span></h3>
+    <p>Sends as “Lit Folio” · free 3,000/month · test sender until a domain is added.</p>
+  </div>
+  <div class="box" id="design" style="left:1400px; top:92px; width:180px">
+    <h3>Page designs</h3>
+    <p><code>library/clients/…</code> HTML/CSS/JS with <code>data-edit</code> marks; assets served from <code>/t/…</code></p>
+  </div>
+
+  <!-- SHIP BAND -->
+  <div class="zone" style="left:24px; top:720px; width:1552px; height:236px"><span class="zone-label">HOW A PAGE OR CHANGE SHIPS</span></div>
+  <div class="box ship" id="figma" style="left:44px; top:748px; width:200px">
+    <h3>1 · Figma</h3>
+    <p>Owner sends a link → Figma review report → answers recorded</p>
+  </div>
+  <div class="box ship" id="build" style="left:290px; top:748px; width:230px">
+    <h3>2 · Build & QA</h3>
+    <p>Page in <code>library/</code> on a work branch · <code>npm run qa</code> · desktop / tablet / mobile</p>
+  </div>
+  <div class="box ship" id="github" style="left:566px; top:748px; width:250px">
+    <h3>3 · GitHub <code>Rishabh-lit/lit-folio</code></h3>
+    <p>work branch → merge into <code>review</code> → owner checks → owner says “go live” → <code>main</code></p>
+  </div>
+  <div class="box ship" id="vbuild" style="left:862px; top:748px; width:250px">
+    <h3>4 · Vercel builds</h3>
+    <p>Each push builds automatically and updates the database structure (migrate) for that site.</p>
+  </div>
+  <div class="box test" id="toreview" style="left:1160px; top:740px; width:200px">
+    <h3><code>review</code> → review site</h3>
+    <p>Test database</p>
+  </div>
+  <div class="box live" id="tolive" style="left:1160px; top:842px; width:200px">
+    <h3><code>main</code> → live site</h3>
+    <p>Live database · only on the owner’s “go live”</p>
+  </div>
+  <div class="box" id="rules" style="left:44px; top:860px; width:772px">
+    <h3>Safeguards</h3>
+    <p>Nothing reaches the live site without the owner’s approval · every change is tried on the review site first · client edits wait for approval · every version can be restored · deleted pages stay in Trash for 30 days · people only see what’s shared with them</p>
+  </div>
+
+  <svg id="wires" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="context-stroke"></path>
+      </marker>
+    </defs>
+  </svg>
+
+  <div class="foot">
+    <span>Live: lit-folio.vercel.app · Review: lit-folio-review.vercel.app · Code: GitHub (private) · Hosting: Vercel · Database: Neon · Sign-in: Clerk · Email: Resend</span>
+    <span>Updated 13 Oct 2026</span>
+  </div>
+</div>
+</div>
+
+<script>
+  // Connections: [from, to, kind, label, fromSide, toSide]
+  const WIRES = [
+    ["visitors", "livepage", "req", "", "r", "l"],
+    ["owner", "dashboard", "req", "", "r", "l"],
+    ["team", "reviewscreen", "req", "", "r", "l"],
+    ["clients", "reviewscreen", "req", "", "r", "l"],
+    ["livepage", "render", "req", "", "r", "l"],
+    ["dashboard", "api", "req", "", "r", "l"],
+    ["reviewscreen", "api", "req", "", "r", "l"],
+    ["bell", "notify", "mail", "every 30 s", "r", "l"],
+    ["proxy", "clerk", "req", "sign-in", "r", "l"],
+    ["render", "dbmain", "data", "content", "r", "l"],
+    ["api", "dbmain", "data", "save", "r", "l"],
+    ["api", "blob", "data", "images", "r", "l"],
+    ["notify", "resend", "mail", "instant", "r", "l"],
+    ["cron", "resend", "mail", "daily", "r", "l"],
+    ["resend", "inbox", "mail", "", "r", "l"],
+    ["dbmain", "dbdev", "test", "copy", "r", "l"],
+    ["figma", "build", "ship", "", "r", "l"],
+    ["build", "github", "ship", "", "r", "l"],
+    ["github", "vbuild", "ship", "", "r", "l"],
+    ["vbuild", "toreview", "ship", "", "r", "l"],
+    ["vbuild", "tolive", "ship", "", "r", "l"],
+  ];
+
+  const canvas = document.getElementById("canvas");
+  const svg = document.getElementById("wires");
+  const NS = "http://www.w3.org/2000/svg";
+
+  function fit() {
+    const s = Math.min(window.innerWidth / 1600, window.innerHeight / 1000);
+    canvas.style.transform = `translate(-50%, -50%) scale(${s})`;
+  }
+
+  // Box edges in canvas coordinates (offsetLeft/Top ignore the scale transform).
+  function anchor(el, side) {
+    const x = el.offsetLeft, y = el.offsetTop, w = el.offsetWidth, h = el.offsetHeight;
+    return { r: [x + w, y + h / 2], l: [x, y + h / 2], t: [x + w / 2, y], b: [x + w / 2, y + h] }[side];
+  }
+
+  function draw() {
+    svg.querySelectorAll(".wire, .wl").forEach((n) => n.remove());
+    for (const [from, to, kind, label, fs, ts] of WIRES) {
+      const a = anchor(document.getElementById(from), fs);
+      const b = anchor(document.getElementById(to), ts);
+      const horiz = (s) => s === "l" || s === "r";
+      const dx = Math.max(40, Math.abs(b[0] - a[0]) / 2), dy = Math.max(40, Math.abs(b[1] - a[1]) / 2);
+      const c1 = horiz(fs) ? [a[0] + (fs === "r" ? dx : -dx), a[1]] : [a[0], a[1] + (fs === "b" ? dy : -dy)];
+      const c2 = horiz(ts) ? [b[0] + (ts === "r" ? dx : -dx), b[1]] : [b[0], b[1] + (ts === "b" ? dy : -dy)];
+      const path = document.createElementNS(NS, "path");
+      path.setAttribute("d", `M${a} C${c1} ${c2} ${b}`);
+      path.setAttribute("class", `wire ${kind}`);
+      path.setAttribute("marker-end", "url(#arrow)");
+      svg.appendChild(path);
+      if (label) {
+        const mid = path.getPointAtLength(path.getTotalLength() / 2);
+        const g = document.createElementNS(NS, "g");
+        g.setAttribute("class", "wl");
+        const text = document.createElementNS(NS, "text");
+        text.setAttribute("class", "wlabel");
+        text.setAttribute("x", mid.x);
+        text.setAttribute("y", mid.y + 3.5);
+        text.setAttribute("text-anchor", "middle");
+        text.textContent = label;
+        g.appendChild(text);
+        svg.appendChild(g);
+        const bb = text.getBBox();
+        const bg = document.createElementNS(NS, "rect");
+        bg.setAttribute("class", "wlabel-bg");
+        bg.setAttribute("x", bb.x - 4); bg.setAttribute("y", bb.y - 1);
+        bg.setAttribute("width", bb.width + 8); bg.setAttribute("height", bb.height + 2);
+        bg.setAttribute("rx", 4);
+        g.insertBefore(bg, text);
+      }
+    }
+  }
+
+  fit();
+  window.addEventListener("resize", fit);
+  (document.fonts?.ready ?? Promise.resolve()).then(draw);
+</script>
+</body>
+</html>
