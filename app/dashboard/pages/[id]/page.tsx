@@ -17,7 +17,7 @@ export default async function SharePage({ params }: PageProps<"/dashboard/pages/
   if (!(await canManage(viewer, { pageId: id }))) redirect("/dashboard");
 
   const [page] = await sql`
-    SELECT p.*, c.name AS client_name, c.slug AS client_slug FROM pages p JOIN clients c ON c.id = p.client_id WHERE p.id = ${id}`;
+    SELECT p.*, c.name AS client_name, c.slug AS client_slug FROM pages p JOIN clients c ON c.id = p.client_id WHERE p.id = ${id} AND p.deleted_at IS NULL`;
   if (!page) notFound();
   const members = await sql`SELECT * FROM members WHERE page_id = ${id} ORDER BY created_at`;
   const path = (await pagePath(id))!;

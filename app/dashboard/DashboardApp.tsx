@@ -8,7 +8,7 @@ import { slugify } from "@/lib/slugs";
 import { STATUSES, statusOf } from "@/lib/status";
 import {
   type ActionResult, createClientAction, createFolderAction, createPageAction, deleteClientAction, deleteFolderAction,
-  deletePageAction, renameClientAction, renameFolderAction, setPageStatusAction, updatePageAction,
+  deletePageAction, duplicatePageAction, renameClientAction, renameFolderAction, setPageStatusAction, updatePageAction,
 } from "./actions";
 
 export type PageItem = {
@@ -61,8 +61,8 @@ const field = `w-full ${control}`;
 const COLS = "lg:grid-cols-[minmax(0,1fr)_200px_170px_90px_auto]";
 const COLS_STATUS = "lg:grid-cols-[minmax(0,1fr)_170px_160px_160px_90px_auto]";
 
-export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, testSite = false, showStatus = false, pages, clients, folders, templates }: {
-  isAdmin: boolean; peopleCount: number; teamCount: number; manage: { clients: string[]; folders: string[] }; testSite?: boolean; showStatus?: boolean;
+export function DashboardApp({ isAdmin, peopleCount, teamCount, trashCount = 0, manage, testSite = false, showStatus = false, pages, clients, folders, templates }: {
+  isAdmin: boolean; peopleCount: number; teamCount: number; trashCount?: number; manage: { clients: string[]; folders: string[] }; testSite?: boolean; showStatus?: boolean;
   pages: PageItem[]; clients: ClientItem[]; folders: FolderItem[]; templates: TemplateItem[];
 }) {
   const router = useRouter();
@@ -284,6 +284,13 @@ export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, testSite
         Team
         <span className="ml-auto text-xs text-stone-400">{teamCount}</span>
       </Link>
+      <Link href="/dashboard/trash" className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-stone-700 hover:bg-stone-100 hover:text-stone-900">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-4 w-4 text-stone-500" aria-hidden>
+          <path d="M3.5 5.5h13M8 5.5V4h4v1.5M5 5.5l.8 10.2a1 1 0 0 0 1 .8h6.4a1 1 0 0 0 1-.8L15 5.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        Trash
+        <span className="ml-auto text-xs text-stone-400">{trashCount}</span>
+      </Link>
       {testSite && (
         <Link href="/dashboard/test-data" className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-stone-700 hover:bg-stone-100 hover:text-stone-900">
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-4 w-4 text-stone-500" aria-hidden>
@@ -422,12 +429,17 @@ export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, testSite
                     <a href={pathOf(p)} target="_blank" className="rounded-lg px-2.5 py-1.5 text-sm text-stone-600 hover:bg-stone-100">View live</a>
                     {(isAdmin || p.role === "team") && <Link href={`/dashboard/pages/${p.id}`} className="rounded-lg px-2.5 py-1.5 text-sm text-stone-600 hover:bg-stone-100">Share</Link>}
                     <Link href={`/review${pathOf(p)}`} className="rounded-lg bg-stone-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-stone-700">Open</Link>
-                    {isAdmin && (
+                    {(isAdmin || p.role === "team") && (
                       <Menu
                         id={`page:${p.id}`} open={menu === `page:${p.id}`} setMenu={setMenu}
                         items={[
-                          ["Rename / move", () => setModal({ kind: "page", page: p, clientId: p.client_id, folderId: p.folder_id })],
-                          ["Delete page", () => setModal({ kind: "confirm", title: `Delete “${p.title}”?`, message: "This permanently deletes the page, its live link, every version, draft and comment. This can't be undone.", confirm: "Delete page", run: () => deletePageAction(p.id) })],
+                          ...(isAdmin ? [["Rename / move", () => setModal({ kind: "page", page: p, clientId: p.client_id, folderId: p.folder_id })] as [string, () => void]] : []),
+                          ["Duplicate", async () => {
+                            const res = await duplicatePageAction(p.id);
+                            if (res.error) flash(res.error);
+                            else { flash(`Duplicated as “${p.title} (copy)”`); router.refresh(); }
+                          }],
+                          ...(isAdmin ? [["Delete page", () => setModal({ kind: "confirm", title: `Move “${p.title}” to Trash?`, message: "The page and its link are hidden right away. You can restore it from Admin → Trash for 30 days; after that it's deleted for good.", confirm: "Move to Trash", run: () => deletePageAction(p.id) })] as [string, () => void]] : []),
                         ]}
                       />
                     )}

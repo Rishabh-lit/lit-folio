@@ -6,7 +6,12 @@ import { extractContent, getTemplate, sanitizeHtml, sanitizeUrl } from "./render
 import { applyChanges, type Changes, type Content, emptyContent } from "./content-model";
 import { slugify, slugProblem } from "./slugs";
 
-export async function createPage(input: { clientId: string; folderId?: string | null; title: string; slug: string; template: string }, viewer: Viewer) {
+/** Creates a page with version 1: the template's own content, or `start` (e.g. when duplicating). */
+export async function createPage(
+  input: { clientId: string; folderId?: string | null; title: string; slug: string; template: string },
+  viewer: Viewer,
+  start?: { content: Content; note: string }
+) {
   const template = getTemplate(input.template);
   if (!template) throw new HttpError(400, "Unknown template");
   const slug = slugify(input.slug);
@@ -14,7 +19,7 @@ export async function createPage(input: { clientId: string; folderId?: string | 
   if (problem) throw new HttpError(400, problem);
   // Page URL names only need to be unique within their client.
   if ((await sql`SELECT 1 FROM pages WHERE client_id = ${input.clientId} AND slug = ${slug}`).length) {
-    throw new HttpError(409, "This client already has a page with that URL");
+    throw new HttpError(409, "This client already has a page with that URL (check Trash too)");
   }
 
   const folderId = input.folderId || null;
@@ -27,7 +32,7 @@ export async function createPage(input: { clientId: string; folderId?: string | 
     RETURNING *`;
   const [version] = await sql`
     INSERT INTO versions (page_id, number, content, source, note, author_email, author_name, published_by)
-    VALUES (${page.id}, 1, ${JSON.stringify(extractContent(template.html))}, 'import', 'Imported from Figma build',
+    VALUES (${page.id}, 1, ${JSON.stringify(start?.content ?? extractContent(template.html))}, 'import', ${start?.note ?? "Imported from Figma build"},
             ${viewer.email}, ${viewer.name}, ${viewer.email})
     RETURNING id`;
   await sql`UPDATE pages SET published_version_id = ${version.id} WHERE id = ${page.id}`;
@@ -140,4 +145,10 @@ export async function restoreVersion(pageId: string, versionId: string, viewer: 
   return publishContent(pageId, old.content as Content, {
     source: "restore", note: `Restored version ${old.number}`, draftId: null, authorEmail: viewer.email, authorName: viewer.name, publishedBy: viewer.email,
   });
+}
+
+/** Deletes pages that have been in Trash for more than 30 days (run by the daily job). */
+export async function purgeTrash(): Promise<number> {
+  const rows = await sql`DELETE FROM pages WHERE deleted_at < now() - interval '30 days' RETURNING id`;
+  return rows.length;
 }

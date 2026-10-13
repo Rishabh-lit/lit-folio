@@ -83,6 +83,7 @@ export function describeChanges(test: Data, live: Data): Section[] {
       if (before.folder_id !== after.folder_id) out.push(`moved to ${folder(after.folder_id)}`);
       if (before.client_id !== after.client_id) out.push(`moved to client ${client(after.client_id)}`);
       if (before.published_version_id !== after.published_version_id) out.push("different live version");
+      if (!before.deleted_at !== !after.deleted_at) out.push(after.deleted_at ? "moved to Trash" : "restored from Trash");
       if (before.status !== after.status) out.push(`status ${statusOf(String(before.status)).label} → ${statusOf(String(after.status)).label}`);
       return out.length ? [{ kind: "changed", text: `${after.title}: ${out.join(", ")}` }] : [];
     }),

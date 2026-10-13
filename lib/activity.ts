@@ -25,7 +25,7 @@ const WINDOW_DAYS = 30;
 /** Pages the viewer can open, and which of them they can approve changes on. */
 async function scope(viewer: Viewer) {
   if (viewer.isAdmin) {
-    const ids = (await sql`SELECT id FROM pages`).map((r) => r.id as string);
+    const ids = (await sql`SELECT id FROM pages WHERE deleted_at IS NULL`).map((r) => r.id as string);
     return { ids, approver: new Set(ids) };
   }
   const access = await accessiblePages(viewer.email, viewer.isTeam);

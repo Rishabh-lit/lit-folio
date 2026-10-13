@@ -20,7 +20,8 @@ export default async function Dashboard() {
           (SELECT json_build_object('by', l.changed_by_name, 'at', l.created_at) FROM page_status_log l WHERE l.page_id = p.id ORDER BY l.created_at DESC LIMIT 1) AS status_change, NULL AS role,
           (SELECT count(*)::int FROM comments m WHERE m.page_id = p.id AND m.parent_id IS NULL AND NOT m.resolved) AS open_comments,
           (SELECT count(*)::int FROM drafts d WHERE d.page_id = p.id AND d.status = 'submitted') AS pending
-        FROM pages p LEFT JOIN versions v ON v.id = p.published_version_id`) as PageItem[];
+        FROM pages p LEFT JOIN versions v ON v.id = p.published_version_id
+        WHERE p.deleted_at IS NULL`) as PageItem[];
   } else {
     // Pages shared directly, through a folder, or through the whole client.
     const access = await accessiblePages(viewer.email, viewer.isTeam);
@@ -67,8 +68,9 @@ export default async function Dashboard() {
   const [counts] = viewer.isAdmin
     ? await sql`SELECT
         (SELECT count(*) FROM (SELECT email FROM members WHERE role <> 'team' UNION SELECT email FROM folder_members WHERE role <> 'team') e)::int AS people,
-        (SELECT count(*) FROM team)::int + ${ownerEmails().length}::int AS team`
-    : [{ people: 0, team: 0 }];
+        (SELECT count(*) FROM team)::int + ${ownerEmails().length}::int AS team,
+        (SELECT count(*) FROM pages WHERE deleted_at IS NOT NULL)::int AS trash`
+    : [{ people: 0, team: 0, trash: 0 }];
 
   // Where a team member may share with clients: whole clients and folders (with subfolders) assigned to them.
   const manage = { clients: [] as string[], folders: [] as string[] };
@@ -90,6 +92,7 @@ export default async function Dashboard() {
         isAdmin={viewer.isAdmin}
         peopleCount={counts.people}
         teamCount={counts.team}
+        trashCount={counts.trash}
         manage={manage}
         showStatus={!viewer.isTeam}
         testSite={viewer.isAdmin && isTestSite()}

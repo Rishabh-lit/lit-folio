@@ -35,8 +35,8 @@ export async function listGrants(filter: { clientId?: string | null } = {}): Pro
   const [clients, folders, pages, members, folderMembers] = await Promise.all([
     sql`SELECT id, name FROM clients WHERE ${clientId}::uuid IS NULL OR id = ${clientId}`,
     sql`SELECT id, client_id, parent_id, name FROM folders WHERE ${clientId}::uuid IS NULL OR client_id = ${clientId}`,
-    sql`SELECT id, title, client_id, folder_id FROM pages WHERE ${clientId}::uuid IS NULL OR client_id = ${clientId}`,
-    sql`SELECT m.* FROM members m JOIN pages p ON p.id = m.page_id WHERE ${clientId}::uuid IS NULL OR p.client_id = ${clientId}`,
+    sql`SELECT id, title, client_id, folder_id FROM pages WHERE (${clientId}::uuid IS NULL OR client_id = ${clientId}) AND deleted_at IS NULL`,
+    sql`SELECT m.* FROM members m JOIN pages p ON p.id = m.page_id WHERE (${clientId}::uuid IS NULL OR p.client_id = ${clientId}) AND p.deleted_at IS NULL`,
     sql`SELECT * FROM folder_members WHERE ${clientId}::uuid IS NULL OR client_id = ${clientId}`,
   ]);
   const tree = new Tree(folders as Folder[], pages as Page[]);

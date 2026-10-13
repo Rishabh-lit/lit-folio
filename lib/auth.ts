@@ -68,7 +68,9 @@ export async function accessiblePages(email: string, isTeam = false): Promise<{ 
       UNION ALL
       SELECT p.id, fm.role FROM folder_members fm JOIN pages p ON p.client_id = fm.client_id WHERE fm.email = ${email} AND fm.folder_id IS NULL
     )
-    SELECT page_id, array_agg(role) AS roles FROM grants WHERE ${isTeam} OR role <> 'team' GROUP BY page_id`) as { page_id: string; roles: string[] }[];
+    SELECT page_id, array_agg(role) AS roles FROM grants
+    WHERE (${isTeam} OR role <> 'team') AND page_id IN (SELECT id FROM pages WHERE deleted_at IS NULL)
+    GROUP BY page_id`) as { page_id: string; roles: string[] }[];
   return rows.map((r) => ({ page_id: r.page_id, role: strongest(r.roles)! }));
 }
 
@@ -101,7 +103,7 @@ export const can = {
 export async function requirePageAccess(pageId: string, need: keyof typeof can = "comment") {
   const viewer = await getViewer();
   if (!viewer) throw new HttpError(401, "Sign in required");
-  const page = (await sql`SELECT * FROM pages WHERE id = ${pageId}`)[0];
+  const page = (await sql`SELECT * FROM pages WHERE id = ${pageId} AND deleted_at IS NULL`)[0];
   if (!page) throw new HttpError(404, "Page not found");
   const role = await getRole(viewer, pageId);
   if (!can[need](role)) throw new HttpError(403, "You don't have access to do that");

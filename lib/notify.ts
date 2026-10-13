@@ -59,7 +59,7 @@ export async function notifyInstant(input: {
   exclude?: string[];
 }) {
   try {
-    const [page] = await sql`SELECT title FROM pages WHERE id = ${input.pageId}`;
+    const [page] = await sql`SELECT title FROM pages WHERE id = ${input.pageId} AND deleted_at IS NULL`;
     if (!page) return;
     const people = await audience(input.pageId);
     let to = [...people.entries()]
