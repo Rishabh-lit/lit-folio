@@ -80,6 +80,59 @@
     renderDots();
   }
 
+  // ---- generic sliders (team, products on phones): arrows, dots, swipe and mouse drag -------------
+  document.querySelectorAll("[data-slider]").forEach((rail) => {
+    const nav = document.querySelector(`.slider-nav[data-for="${rail.dataset.slider}"]`);
+    if (!nav) return;
+    const dots = nav.querySelector(".slider-nav__dots");
+    const [prev, next] = nav.querySelectorAll(".slider-nav__arrow");
+    const items = () => Array.from(rail.children);
+    const step = () => { const [a, b] = items(); return a && b ? b.offsetLeft - a.offsetLeft : rail.clientWidth; };
+    const max = () => rail.scrollWidth - rail.clientWidth;
+    const index = () => (rail.scrollLeft >= max() - 2 ? items().length - 1 : Math.round(rail.scrollLeft / step()));
+    const sync = () => {
+      const i = index();
+      dots.querySelectorAll("button").forEach((d, n) => d.setAttribute("aria-current", String(n === i)));
+      prev.disabled = rail.scrollLeft <= 2;
+      next.disabled = rail.scrollLeft >= max() - 2;
+    };
+    const build = () => {
+      dots.innerHTML = "";
+      items().forEach((_, i) => {
+        const d = document.createElement("button");
+        d.type = "button";
+        d.setAttribute("aria-label", `Go to item ${i + 1}`);
+        d.addEventListener("click", () => rail.scrollTo({ left: Math.min(i * step(), max()), behavior: "smooth" }));
+        dots.appendChild(d);
+      });
+      sync();
+    };
+    [prev, next].forEach((b) => b.addEventListener("click", () => { if (!editing()) rail.scrollBy({ left: Number(b.dataset.dir) * step(), behavior: "smooth" }); }));
+    rail.addEventListener("scroll", () => requestAnimationFrame(sync), { passive: true });
+    // Mouse drag (touch already swipes natively).
+    let startX = 0, startLeft = 0, dragging = false, moved = false;
+    rail.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse" || editing() || max() <= 0) return;
+      dragging = true; moved = false; startX = e.clientX; startLeft = rail.scrollLeft;
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 4) { moved = true; rail.classList.add("is-dragging"); }
+      rail.scrollLeft = startLeft - dx;
+    });
+    window.addEventListener("pointerup", () => {
+      if (!dragging) return;
+      dragging = false;
+      rail.classList.remove("is-dragging");
+      if (moved) rail.scrollTo({ left: Math.min(index() * step(), max()), behavior: "smooth" });
+    });
+    rail.addEventListener("click", (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+    window.addEventListener("resize", build);
+    new MutationObserver(build).observe(rail, { childList: true });
+    build();
+  });
+
   // ---- placeholder links: don't jump to the top while links are still "#" -------------------------
   document.addEventListener("click", (e) => {
     const a = e.target.closest('a[href="#"]');

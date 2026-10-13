@@ -63,6 +63,19 @@ button { font: inherit; }
 .text-link svg { width: 16px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
 .text-link:hover svg { transform: translateX(3px); }
 
+/* Slider controls (team, products on phones). Hidden on larger screens where everything fits. */
+.slider-nav { display: none; align-items: center; justify-content: center; gap: 24px; margin-top: 20px; }
+.slider-nav__arrow { width: 30px; height: 30px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.slider-nav__arrow svg { width: 28px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.slider-nav__arrow:disabled { opacity: .3; cursor: default; }
+.slider-nav__dots { display: flex; gap: 10px; }
+.slider-nav__dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: #d6d9e3; cursor: pointer; }
+.slider-nav__dots button[aria-current="true"] { background: var(--blue); }
+.slider-nav--light .slider-nav__arrow { color: #fff; }
+.slider-nav--light .slider-nav__dots button { background: rgba(255,255,255,.3); }
+.slider-nav--light .slider-nav__dots button[aria-current="true"] { background: var(--lime); }
+[data-slider].is-dragging { cursor: grabbing; scroll-snap-type: none; scroll-behavior: auto; user-select: none; }
+
 /* ==========================================================================
    HEADER
    ========================================================================== */
@@ -614,4 +627,24 @@ html[data-ps-mode="edit"] .partners { height: auto; padding-block: 15px; }
   .footer__bottom > img { width: 200px; }
   .footer__legal { font-size: 13px; }
   .footer__tele { font-size: 13px; line-height: 1.5; gap: 8px; }
+
+  .slider-nav { display: flex; }
+  [data-slider] { cursor: grab; }
+
+  /* Image first, then content */
+  .hero__inner, .book__inner, .doctor__inner, .tests__inner, .podcast__inner, .community__inner { display: flex; flex-direction: column; }
+  .hero__media, .book__media, .doctor__media, .tests__media, .podcast__media, .community__photos { order: -1; }
+  .hero__media { width: min(280px, 76%); margin: 28px auto 0; padding-top: 26px; border-radius: 160px 160px 0 0; background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0)); overflow: hidden; }
+  .hero__content { padding: 24px 0 40px; }
+  .hero__ring--1 { top: 10px; bottom: auto; }
+  .hero__ring--2 { top: 60px; bottom: auto; }
+  .book__media img { max-width: 170px; }
+  .book__inner { gap: 20px; }
+  .doctor__media { margin: 0 auto; }
+  .tests__inner { gap: 20px; }
+  .tests__media { max-width: 200px; margin: 0 auto; }
+  .podcast__media { height: 300px; margin-top: 32px; }
+  .podcast__content { padding: 24px 0 48px; }
+  .community__inner { gap: 24px; }
+  .community__photos { width: 100%; margin: 0; }
 }
