@@ -158,9 +158,7 @@ html[data-ps-mode="edit"] .partners { height: auto; padding-block: 15px; }
 .doctor__inner { display: grid; grid-template-columns: minmax(0, 626px) minmax(0, 636px); justify-content: space-between; align-items: start; gap: 48px; }
 .doctor__media { position: relative; padding: 16px 0 0 80px; }
 .doctor__photo { width: 100%; max-width: 546px; }
-.doctor__badge { position: absolute; left: 0; top: 0; width: 159px; animation: badge-spin 40s linear infinite; }
-@keyframes badge-spin { to { transform: rotate(360deg); } }
-html[data-ps-mode="edit"] .doctor__badge { animation: none; }
+.doctor__badge { position: absolute; left: 0; top: 0; width: 159px; border-radius: 50%; }
 .doctor__content { padding-top: 13px; }
 .doctor .h-section { margin-top: 31px; }
 .doctor__body { margin-top: 36px; font-size: 20px; line-height: 30px; }
@@ -237,7 +235,7 @@ html[data-ps-mode="edit"] .doctor__badge { animation: none; }
    ========================================================================== */
 .podcast { position: relative; background: #0d1b33; color: #fff; clip-path: inset(-60px 0 0 0); overflow-x: clip; }
 .podcast__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.podcast__inner { position: relative; display: grid; grid-template-columns: minmax(0, 660px) minmax(0, 1fr); min-height: 662px; }
+.podcast__inner { position: relative; display: grid; grid-template-columns: minmax(0, 637px) minmax(0, 1fr); min-height: 662px; }
 .podcast__content { padding: 98px 0 104px 0; }
 .podcast__title { margin-top: 32px; color: #fff; }
 .podcast__body { margin-top: 32px; max-width: 516px; font-size: 22px; line-height: 32px; }
@@ -247,10 +245,10 @@ html[data-ps-mode="edit"] .doctor__badge { animation: none; }
 .podcast__listen img { height: 50px; width: auto; transition: transform .2s; }
 .podcast__listen a:hover img { transform: translateY(-2px); }
 .podcast__media { position: relative; align-self: stretch; }
-.podcast__ring { position: absolute; left: calc(968px - 917px + 0px); top: 72px; width: 582px; height: 565px; border: 1px solid rgba(225, 237, 191, .35); border-radius: 50%; pointer-events: none; }
-.podcast__photo { position: absolute; left: 0; bottom: 0; width: min(666px, 100%); }
+.podcast__ring { position: absolute; left: 51px; top: 72px; width: 582px; height: 565px; border: 1px solid rgba(225, 237, 191, .35); border-radius: 50%; pointer-events: none; }
+.podcast__photo { position: absolute; left: 0; bottom: 0; width: 666px; max-width: none; }
 .podcast__phone { position: absolute; left: 425px; bottom: 0; width: 241px; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .4)); }
-.podcast__media { margin-left: 257px; margin-top: -48px; }
+
 
 /* ==========================================================================
    FREE RESOURCES
@@ -363,7 +361,7 @@ html[data-ps-mode="edit"] .doctor__badge { animation: none; }
   :root { --gutter: 48px; }
   .hero__media { margin-right: 0; }
   .team__body { margin-top: 42px; }
-  .podcast__media { margin-left: clamp(40px, 10vw, 257px); }
+  .podcast__photo { width: min(666px, 100%); }
   .podcast__phone { left: auto; right: 0; }
 }
 
@@ -424,116 +422,196 @@ html[data-ps-mode="edit"] .doctor__badge { animation: none; }
   .footer__tele { margin-left: 0; padding-left: 0; border-left: 0; }
 }
 
+
+/* Desktop-only offsets that line text up with images: not needed once sections stack. */
+@media (max-width: 1100px) {
+  .book__content, .team__content, .tests__content, .community__content, .doctor__content { padding-top: 0; }
+  .book__inner, .doctor__inner, .team__inner, .tests__inner, .community__inner { gap: 40px; }
+  .book { padding: 64px 0; }
+  .doctor__quote { margin-top: 40px; }
+  .symptoms, .states, .doctor, .team, .reviews, .resources, .shop, .community { padding-block: 64px; }
+  .book__media img, .tests__media { max-width: 300px; }
+  .podcast__media { height: 480px; }
+}
+
 /* ==========================================================================
-   PHONE (≤640): single column, smaller type, swipeable reviews
+   PHONE (≤640) — designed mobile-first: 48px section rhythm, compact media,
+   swipeable rows for team and products, two-up symptom cards.
    ========================================================================== */
 @media (max-width: 640px) {
   :root { --gutter: 20px; }
-  .header__logo img { width: 190px; }
-  .eyebrow { font-size: 14px; line-height: 22px; }
-  .btn { min-height: 52px; padding: 0 24px; font-size: 15px; gap: 10px; }
-  .btn--lg { min-width: 100%; }
-  .cta-block { display: flex; align-items: stretch; text-align: center; }
-  .cta-note { font-size: 14px; }
+  body { font-size: 16px; }
+  .header__inner { height: 60px; }
+  .header__logo img { width: 176px; }
+  .header.is-open .nav { top: 60px; }
+  .header.is-open .header__cta { top: calc(60px + 6 * 43px + 28px); }
 
-  .hero__content { padding-top: 44px; }
-  .hero__eyebrow { font-size: 15px; line-height: 22px; }
-  .hero__title { margin-top: 16px; font-size: 38px; line-height: 1.16; }
-  .hero__body { margin-top: 20px; font-size: 17px; line-height: 27px; }
-  .hero .cta-block { margin-top: 28px; }
-  .hero__ring--1 { width: 440px; height: 440px; }
-  .hero__ring--2 { width: 320px; height: 320px; }
+  .eyebrow { font-size: 13px; line-height: 20px; letter-spacing: .08em; }
+  .h-display, .h-section, .states__title, .team__title, .reviews__title, .book__title, .resources__title { font-size: 31px; line-height: 1.18; }
+  .btn { min-height: 50px; padding: 0 22px; font-size: 14px; gap: 10px; }
+  .btn--lg, .btn { min-width: 0; width: 100%; }
+  .cta-block { display: flex; align-items: stretch; text-align: center; gap: 12px; }
+  .cta-note { font-size: 13px; white-space: normal; }
 
-  .partners { height: 76px; }
-  .partners__track { gap: 56px; }
-  .partners__track img { max-height: 44px; }
+  /* hero */
+  .hero__content { padding: 36px 0 20px; }
+  .hero__eyebrow { font-size: 13px; line-height: 18px; letter-spacing: .06em; }
+  .hero__title { margin-top: 16px; font-size: 36px; line-height: 1.14; }
+  .hero__body { margin-top: 18px; font-size: 16px; line-height: 25px; }
+  .hero .cta-block { margin-top: 24px; }
+  .hero__media { width: min(300px, 82%); }
+  .hero__ring--1 { width: 360px; height: 360px; bottom: -70px; }
+  .hero__ring--2 { width: 260px; height: 260px; bottom: -10px; }
 
+  /* partners */
+  .partners { height: 64px; }
+  .partners__track { gap: 44px; animation-duration: 26s; }
+  .partners__track img { max-height: 34px; }
+
+  /* book */
   .book { padding: 48px 0; }
-  .book__title { font-size: 34px; }
-  .book__body { margin-top: 20px; font-size: 18px; line-height: 28px; }
-  .signup { flex-direction: column; }
-  .signup__field, .signup__btn { flex: none; min-height: 52px; }
+  .book__inner { gap: 28px; }
+  .book__title { margin-top: 14px; }
+  .book__body { margin-top: 16px; font-size: 16px; line-height: 25px; }
+  .signup { margin-top: 22px; flex-direction: column; gap: 10px; }
+  .signup__field, .signup__btn { flex: none; min-height: 50px; }
+  .book__note { margin-top: 14px; font-size: 14px; }
+  .book__media img { max-width: 210px; }
 
-  .symptoms { padding: 56px 0 64px; }
-  .h-display { font-size: 34px; }
-  .h-section { font-size: 32px; }
-  .symptoms__grid { grid-template-columns: 1fr; margin-top: 32px; gap: 16px; }
-  .symptom__label { padding: 16px 18px 20px; font-size: 18px; line-height: 26px; }
+  /* symptoms: two-up compact cards */
+  .symptoms { padding: 48px 0; }
+  .symptoms__title { margin-top: 14px; }
+  .symptoms__grid { margin-top: 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .symptom { border-radius: 14px; }
+  .symptom img { aspect-ratio: 4 / 3; }
+  .symptom__label { padding: 12px 12px 14px; gap: 8px; font-size: 14px; line-height: 19px; }
+  .symptom__arrow { width: 14px; height: 10px; margin-top: 5px; }
+  .symptoms .center { margin-top: 24px; }
 
-  .states { padding: 56px 0 48px; }
-  .states__title { font-size: 34px; }
-  .states__body { margin-top: 28px; font-size: 17px; line-height: 27px; }
+  /* states */
+  .states { padding: 48px 0; }
+  .states__map { margin-top: 20px; }
+  .states__body { margin-top: 20px; font-size: 16px; line-height: 25px; }
+  .states .btn { margin-top: 24px; }
 
-  .doctor { padding: 56px 0 48px; }
-  .doctor__media { padding: 12px 0 0 34px; }
-  .doctor__badge { width: 96px; }
-  .doctor__body { font-size: 17px; line-height: 27px; }
-  .doctor__body p + p { margin-top: 20px; }
-  .doctor__quote { margin-top: 28px; font-size: 20px; line-height: 29px; }
+  /* doctor */
+  .doctor { padding: 48px 0; }
+  .doctor__inner { gap: 28px; }
+  .doctor__media { padding: 10px 0 0 30px; max-width: 340px; }
+  .doctor__badge { width: 84px; }
+  .doctor .h-section { margin-top: 14px; }
+  .doctor__body { margin-top: 18px; font-size: 16px; line-height: 25px; }
+  .doctor__body p + p { margin-top: 18px; }
+  .doctor__quote { margin-top: 24px; padding: 12px 16px; font-size: 18px; line-height: 26px; }
+  .doctor .cta-block { margin-top: 20px; }
 
-  .team { padding: 56px 0; }
-  .team__title { font-size: 34px; }
-  .team__body, .team__highlight { font-size: 18px; line-height: 28px; }
-  .team__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .member__name { bottom: 38px; font-size: 18px; }
-  .member__role { bottom: 16px; font-size: 13px; }
+  /* team: swipeable row */
+  .team { padding: 48px 0; }
+  .team__inner { gap: 28px; }
+  .team__title { margin-top: 14px; }
+  .team__body { margin-top: 18px; font-size: 16px; line-height: 25px; }
+  .team__highlight { margin-top: 14px; font-size: 16px; line-height: 24px; }
+  .team .btn { margin-top: 22px; }
+  .team__grid { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); scrollbar-width: none; }
+  .team__grid::-webkit-scrollbar { display: none; }
+  .member { flex: 0 0 46%; scroll-snap-align: start; }
+  .member__name { bottom: 34px; font-size: 17px; }
+  .member__role { bottom: 14px; font-size: 12px; }
 
-  .tests__body, .tests__list li { font-size: 17px; line-height: 27px; }
-  .tests__list { margin-top: 28px; gap: 30px; }
-  .tests__list li { padding-left: 38px; }
-  .tests__list li::before { width: 22px; height: 22px; top: 2px; }
-  .tests .btn { margin-top: 36px; }
+  /* tests */
+  .tests { padding: 48px 0 40px; }
+  .tests__inner { gap: 28px; }
+  .tests .h-section { margin-top: 14px; }
+  .tests__body { margin-top: 16px; font-size: 16px; line-height: 25px; }
+  .tests__list { margin-top: 22px; gap: 22px; }
+  .tests__list li { padding-left: 32px; font-size: 16px; line-height: 24px; }
+  .tests__list li::before { width: 20px; height: 20px; top: -4px; }
+  .tests .btn { margin-top: 26px; }
+  .tests__media { max-width: 230px; }
 
-  .reviews { padding: 56px 0 64px; }
-  .reviews__rating { position: static; margin-top: 16px; }
-  .reviews__title { font-size: 34px; }
-  .reviews__sub { margin-top: 16px; font-size: 17px; }
-  .reviews__viewport { margin-top: 28px; }
-  .review { flex-basis: 84vw; min-height: 0; }
-  .review__text { font-size: 17px; line-height: 27px; }
-  .reviews__nav { margin-top: 28px; gap: 28px; }
+  /* reviews */
+  .reviews { padding: 48px 0; }
+  .reviews__title { margin-top: 14px; }
+  .reviews__sub { margin-top: 14px; font-size: 16px; line-height: 24px; }
+  .reviews__rating { position: static; margin-top: 14px; font-size: 14px; }
+  .reviews__viewport { margin-top: 22px; }
+  .review { flex-basis: 82vw; min-height: 0; gap: 20px; padding: 20px; }
+  .review__text { font-size: 16px; line-height: 25px; }
+  .reviews__nav { margin-top: 22px; gap: 24px; }
 
-  .podcast__content { padding: 56px 0 24px; }
-  .podcast__body { font-size: 17px; line-height: 27px; }
-  .podcast .btn { margin-top: 28px; }
-  .podcast__listen { font-size: 15px; }
+  /* podcast */
+  .podcast__content { padding: 48px 0 20px; }
+  .podcast__title { margin-top: 14px; }
+  .podcast__body { margin-top: 16px; font-size: 16px; line-height: 25px; }
+  .podcast .btn { margin-top: 22px; }
+  .podcast__listen { margin-top: 18px; gap: 10px; font-size: 14px; }
   .podcast__listen span { flex-basis: 100%; margin: 0; }
-  .podcast__listen img { height: 42px; }
-  .podcast__media { height: 400px; }
-  .podcast__ring { width: 340px; height: 330px; }
-  .podcast__photo { width: 360px; }
-  .podcast__phone { width: 140px; }
+  .podcast__listen img { height: 40px; }
+  .podcast__media { height: 330px; }
+  .podcast__ring { width: 300px; height: 290px; top: 20px; }
+  .podcast__photo { width: 300px; }
+  .podcast__phone { width: 120px; }
 
-  .resources { padding: 56px 0; }
-  .resources__grid { margin-top: 32px; }
-  .res { flex-direction: column; }
-  .res__text, .res--feature .res__text { padding: 24px 22px 8px; max-width: none; }
-  .res__title--lg { font-size: 30px; }
-  .res__body--lg { font-size: 18px; line-height: 28px; margin-top: 20px; }
-  .res--feature .btn { margin-top: 24px; }
-  .res__image, .res__image--feature, .res__image--articles, .res__image--book { position: static; width: auto; max-width: 70%; height: auto; margin: 8px auto 20px; }
+  /* resources: compact cards, small images beside the text */
+  .resources { padding: 48px 0; }
+  .resources__grid { margin-top: 22px; gap: 12px; }
+  .res, .res--feature { flex-direction: row; align-items: center; }
+  .res__text, .res--feature .res__text { padding: 20px 8px 20px 18px; max-width: none; flex: 1; }
+  .res__icon, .res__icon--lg { width: 44px; height: 44px; }
+  .res__title, .res__title--lg { margin-top: 12px; font-size: 22px; line-height: 1.2; }
+  .res__rule, .res--feature .res__rule { margin-top: 10px; width: 56px; }
+  .res__body, .res__body--lg { margin-top: 10px; font-size: 14px; line-height: 21px; }
+  .res .text-link { margin-top: 10px; font-size: 13px; }
+  .res--feature .btn { margin-top: 14px; min-height: 44px; padding: 0 16px; font-size: 13px; width: auto; }
+  .res__image, .res__image--feature, .res__image--articles, .res__image--book { position: static; flex: none; width: 34%; max-width: 130px; height: auto; margin: 0 12px 0 0; align-self: center; }
 
-  .shop { padding: 56px 0 48px; }
-  .shop__body { font-size: 17px; line-height: 27px; }
-  .shop__grid { grid-template-columns: 1fr; margin-top: 32px; }
+  /* shop: swipeable product row */
+  .shop { padding: 48px 0 40px; }
+  .shop__head .eyebrow { font-size: 13px; }
+  .shop__head .h-section { margin-top: 14px; }
+  .shop__body { margin-top: 14px; font-size: 16px; line-height: 25px; }
+  .shop__grid { display: flex; margin: 24px calc(-1 * var(--gutter)) 0; padding-inline: var(--gutter); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); scrollbar-width: none; }
+  .shop__grid::-webkit-scrollbar { display: none; }
+  .product { flex: 0 0 78%; scroll-snap-align: start; }
+  .product__info { padding: 0 16px 20px; }
+  .product__name { font-size: 20px; line-height: 24px; }
+  .product__price { font-size: 18px; }
+  .product__benefits { margin-bottom: 18px; }
+  .shop .center { margin-top: 24px; }
 
-  .community { padding: 56px 0 48px; }
-  .community__body { font-size: 17px; line-height: 27px; }
-  .social { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  .social span { bottom: 10px; font-size: 9px; letter-spacing: .06em; }
-  .community__photos { height: 360px; }
-  .community__photo--a { height: 340px; }
-  .community__photo--b { height: 180px; }
-  .community__photo--c { top: 192px; height: 168px; }
+  /* community */
+  .community { padding: 48px 0; }
+  .community__inner { gap: 28px; }
+  .community__title { margin-top: 14px; }
+  .community__rule { margin-top: 18px; }
+  .community__body { margin-top: 18px; font-size: 16px; line-height: 25px; }
+  .social { margin-top: 22px; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .social span { bottom: 9px; font-size: 8.5px; letter-spacing: .05em; }
+  .community__photos { height: 290px; }
+  .community__photo--a { height: 290px; }
+  .community__photo--b { height: 140px; }
+  .community__photo--c { top: 150px; height: 140px; }
 
-  .footer { padding: 56px 0 24px; }
-  .footer__text { font-size: 17px; line-height: 27px; }
-  .footer__eyebrow { margin-top: 40px; }
-  .footer__signup { padding-left: 18px; font-size: 14px; }
-  .footer__signup a { padding: 0 20px; font-size: 14px; }
-  .footer__cols { gap: 40px 24px; }
-  .footer__eyebrow, .footer__heading { font-size: 16px; }
-  .footer__col a, .footer__col span { font-size: 16px; line-height: 34px; }
-  .footer__bottom > img { width: 220px; }
-  .footer__tele { font-size: 14px; line-height: 1.5; }
+  /* footer */
+  .footer { padding: 48px 0 20px; }
+  .footer__inner { gap: 40px; }
+  .footer__title { font-size: 28px; }
+  .footer__rule { margin-top: 20px; }
+  .footer__eyebrow { margin-top: 28px; font-size: 14px; }
+  .footer__text { margin-top: 14px; font-size: 16px; line-height: 25px; }
+  .footer__signup { margin-top: 18px; height: 50px; padding-left: 18px; font-size: 14px; }
+  .footer__signup a { padding: 0 18px; font-size: 13px; margin: -1px -1px -1px 0; }
+  .footer__signup { overflow: hidden; }
+  .footer__rule { width: 100%; }
+  .footer__cols { gap: 32px 20px; }
+  .footer__heading { font-size: 14px; padding-bottom: 12px; }
+  .footer__col ul { margin-top: 10px; }
+  .footer__col a, .footer__col span { font-size: 15px; line-height: 30px; }
+  .footer__visit span, .footer__visit a { line-height: 26px; }
+  .footer__visit img { width: 18px; margin-top: 4px; }
+  .footer__visit li { grid-template-columns: 18px 1fr; gap: 10px; margin-bottom: 6px; }
+  .footer__bottom { margin-top: 32px; padding-top: 20px; gap: 12px; }
+  .footer__bottom > img { width: 200px; }
+  .footer__legal { font-size: 13px; }
+  .footer__tele { font-size: 13px; line-height: 1.5; gap: 8px; }
 }
