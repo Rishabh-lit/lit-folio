@@ -10,6 +10,7 @@
 - Folder: `library/clients/<client>/<page>/` with `page.json`, `index.html`, `styles.css`, `script.js`, `assets/`.
 - Mark editable content with `data-edit`, `data-edit-img`, `data-edit-link`, `data-edit-list` (clients can change
   content, never design).
+- Editable images must survive any upload shape (see library/README › Replaceable images).
 - Work on a branch `page/<client>-<page>`; run `npm run qa -- <client>/<page>`.
 
 ## 3. Review site

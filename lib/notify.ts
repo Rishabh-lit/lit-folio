@@ -59,7 +59,7 @@ export async function notifyInstant(input: {
   exclude?: string[];
 }) {
   try {
-    const [page] = await sql`SELECT title FROM pages WHERE id = ${input.pageId}`;
+    const [page] = await sql`SELECT title FROM pages WHERE id = ${input.pageId} AND deleted_at IS NULL`;
     if (!page) return;
     const people = await audience(input.pageId);
     let to = [...people.entries()]
@@ -97,6 +97,7 @@ async function viewerFor(email: string): Promise<Viewer> {
 const LINE: Record<Activity["kind"], string> = {
   comment: "commented on", reply: "replied on", submitted: "sent changes for approval on",
   approved: "approved your changes on", rejected: "sent back your changes on", published: "published a new version of",
+  status: "changed the status of",
 };
 
 /** Daily summary for everyone who chose it: what's new since their last summary. */

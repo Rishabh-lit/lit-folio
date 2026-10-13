@@ -21,7 +21,7 @@ export default async function TeamPage() {
     sql`SELECT email, role, created_at FROM team ORDER BY role, email`,
     sql`SELECT id, name FROM clients ORDER BY lower(name)`,
     sql`SELECT id, client_id, parent_id, name FROM folders`,
-    sql`SELECT id, title, client_id, folder_id FROM pages ORDER BY lower(title)`,
+    sql`SELECT id, title, client_id, folder_id FROM pages WHERE deleted_at IS NULL ORDER BY lower(title)`,
     listGrants(),
   ]);
   const tree = new Tree(folders as never[], pages as never[]);

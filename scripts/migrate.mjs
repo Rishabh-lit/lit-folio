@@ -149,6 +149,22 @@ const statements = [
   `ALTER TABLE notification_state ADD COLUMN IF NOT EXISTS email_mode text NOT NULL DEFAULT 'instant'`,
   `ALTER TABLE notification_state ADD COLUMN IF NOT EXISTS digest_sent_at timestamptz`,
   `ALTER TABLE notification_state ADD COLUMN IF NOT EXISTS sound boolean NOT NULL DEFAULT true`,
+  // Page status, set by hand (owner, admins and the page's clients; hidden from team members).
+  `ALTER TABLE pages ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'not_started'`,
+  `ALTER TABLE pages DROP CONSTRAINT IF EXISTS pages_status_check`,
+  `ALTER TABLE pages ADD CONSTRAINT pages_status_check CHECK (status IN ('not_started', 'design', 'development', 'in_progress', 'waiting_client', 'in_review', 'on_hold', 'done'))`,
+  `CREATE TABLE IF NOT EXISTS page_status_log (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    page_id uuid NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+    status text NOT NULL,
+    changed_by_email text NOT NULL,
+    changed_by_name text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS page_status_log_page ON page_status_log (page_id, created_at)`,
+  // Trash: a deleted page keeps its data for 30 days (restorable), then the daily job removes it.
+  `ALTER TABLE pages ADD COLUMN IF NOT EXISTS deleted_at timestamptz`,
+  `ALTER TABLE pages ADD COLUMN IF NOT EXISTS deleted_by text`,
   `ALTER TABLE notification_state DROP CONSTRAINT IF EXISTS notification_state_email_mode_check`,
   `ALTER TABLE notification_state ADD CONSTRAINT notification_state_email_mode_check CHECK (email_mode IN ('instant', 'daily', 'off'))`,
 ];

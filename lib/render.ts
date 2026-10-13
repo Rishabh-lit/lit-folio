@@ -65,7 +65,17 @@ export function renderPage(slug: string, content: Content, opts: { inject?: stri
     if (field.t === "html") {
       for (const el of root.querySelectorAll(`[data-edit="${cssEscape(key)}"]`)) el.set_content(field.v);
     } else if (field.t === "img") {
+      const size = template.imgs?.[key];
       for (const el of root.querySelectorAll(`[data-edit-img="${cssEscape(key)}"]`)) {
+        // A replaced image keeps the original's box shape and fills it (cropped like a cover photo, or fitted
+        // inside for logos: data-edit-img-fit="contain"), so a different-shaped upload can't break the layout.
+        // Templates can style replacements further with [data-img-custom].
+        if (field.v !== el.getAttribute("src")) {
+          el.setAttribute("data-img-custom", "");
+          const fit = el.getAttribute("data-edit-img-fit") === "contain" ? "contain" : "cover";
+          const style = (el.getAttribute("style") ?? "").trim().replace(/;?$/, ";").replace(/^;$/, "");
+          el.setAttribute("style", `${style}${size ? `aspect-ratio:${size[0]} / ${size[1]};` : ""}object-fit:${fit};`);
+        }
         el.setAttribute("src", field.v);
         if (field.alt !== undefined && !el.closest("[aria-hidden=true]")) el.setAttribute("alt", field.alt);
       }

@@ -19,7 +19,7 @@ export async function GroupShare({ clientId, folderId }: { clientId: string; fol
   const folders = (await sql`SELECT id, client_id, parent_id, name FROM folders WHERE client_id = ${clientId}`) as {
     id: string; client_id: string; parent_id: string | null; name: string;
   }[];
-  const pages = (await sql`SELECT id, title, client_id, folder_id FROM pages WHERE client_id = ${clientId} ORDER BY lower(title)`) as {
+  const pages = (await sql`SELECT id, title, client_id, folder_id FROM pages WHERE client_id = ${clientId} AND deleted_at IS NULL ORDER BY lower(title)`) as {
     id: string; title: string; client_id: string; folder_id: string | null;
   }[];
   const tree = new Tree(folders, pages);

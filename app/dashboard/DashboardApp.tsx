@@ -5,21 +5,23 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { timeAgo } from "@/components/review/time";
 import { slugify } from "@/lib/slugs";
+import { STATUSES, statusOf } from "@/lib/status";
 import {
   type ActionResult, createClientAction, createFolderAction, createPageAction, deleteClientAction, deleteFolderAction,
-  deletePageAction, renameClientAction, renameFolderAction, updatePageAction,
+  deletePageAction, duplicatePageAction, renameClientAction, renameFolderAction, setPageStatusAction, updatePageAction,
 } from "./actions";
 
 export type PageItem = {
   id: string; slug: string; title: string; client_id: string; folder_id: string | null; updated_at: string; created_at: string;
   version: number; open_comments: number; pending: number; role: string | null; unread: number;
+  status: string | null; status_change: { by: string; at: string } | null;
 };
 export type ClientItem = { id: string; name: string; slug: string };
 type TemplateItem = { slug: string; title: string; name: string; pageSlug: string };
 export type FolderItem = { id: string; client_id: string; parent_id: string | null; name: string; slug: string };
 
 type Sort = "updated" | "name" | "comments" | "newest";
-type Filter = "all" | "new" | "pending" | "comments" | "quiet";
+type Filter = "all" | "new" | "pending" | "comments" | "quiet" | `status:${string}`;
 type Modal =
   | { kind: "name"; title: string; label: string; initial: string; submit: (name: string) => Promise<ActionResult> }
   | { kind: "client"; client: ClientItem | null }
@@ -55,8 +57,12 @@ const FILTERS: Record<Filter, string> = { all: "All pages", new: "New activity",
 const control = "rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-stone-900";
 const field = `w-full ${control}`;
 
-export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, testSite = false, pages, clients, folders, templates }: {
-  isAdmin: boolean; peopleCount: number; teamCount: number; manage: { clients: string[]; folders: string[] }; testSite?: boolean;
+// Grid columns with and without the Status column (literal strings so Tailwind generates them).
+const COLS = "lg:grid-cols-[minmax(0,1fr)_200px_170px_90px_auto]";
+const COLS_STATUS = "lg:grid-cols-[minmax(0,1fr)_170px_160px_160px_90px_auto]";
+
+export function DashboardApp({ isAdmin, peopleCount, teamCount, trashCount = 0, manage, testSite = false, showStatus = false, pages, clients, folders, templates }: {
+  isAdmin: boolean; peopleCount: number; teamCount: number; trashCount?: number; manage: { clients: string[]; folders: string[] }; testSite?: boolean; showStatus?: boolean;
   pages: PageItem[]; clients: ClientItem[]; folders: FolderItem[]; templates: TemplateItem[];
 }) {
   const router = useRouter();
@@ -151,6 +157,7 @@ export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, testSite
       if (filter === "pending" && !p.pending) return false;
       if (filter === "comments" && !p.open_comments) return false;
       if (filter === "quiet" && (p.pending || p.open_comments)) return false;
+      if (filter.startsWith("status:") && (p.status ?? "not_started") !== filter.slice(7)) return false;
       if (bounds) {
         const t = new Date(p.updated_at).getTime();
         if (t < bounds[0] || t >= bounds[1]) return false;
@@ -277,6 +284,13 @@ export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, testSite
         Team
         <span className="ml-auto text-xs text-stone-400">{teamCount}</span>
       </Link>
+      <Link href="/dashboard/trash" className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-stone-700 hover:bg-stone-100 hover:text-stone-900">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-4 w-4 text-stone-500" aria-hidden>
+          <path d="M3.5 5.5h13M8 5.5V4h4v1.5M5 5.5l.8 10.2a1 1 0 0 0 1 .8h6.4a1 1 0 0 0 1-.8L15 5.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        Trash
+        <span className="ml-auto text-xs text-stone-400">{trashCount}</span>
+      </Link>
       {testSite && (
         <Link href="/dashboard/test-data" className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-stone-700 hover:bg-stone-100 hover:text-stone-900">
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-4 w-4 text-stone-500" aria-hidden>
@@ -341,6 +355,11 @@ export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, testSite
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search pages by name, URL or client…" className={`${control} w-full min-w-[220px] max-w-sm flex-1`} />
             <select value={filter} onChange={(e) => setParams({ filter: e.target.value === "all" ? null : e.target.value })} className={control}>
               {Object.entries(FILTERS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              {showStatus && (
+                <optgroup label="Status">
+                  {STATUSES.map((s) => <option key={s.key} value={`status:${s.key}`}>Status: {s.label}</option>)}
+                </optgroup>
+              )}
             </select>
             <select
               value={dateRange}
@@ -365,8 +384,8 @@ export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, testSite
 
           {/* list */}
           <div className="mt-4 overflow-visible rounded-xl border border-stone-200 bg-white">
-            <div className="hidden grid-cols-[minmax(0,1fr)_200px_170px_90px_auto] gap-4 border-b border-stone-100 px-4 py-2 text-xs font-medium uppercase tracking-wider text-stone-400 lg:grid">
-              <span>Page</span><span>Location</span><span>Feedback</span><span>Updated</span><span className="w-[250px]" />
+            <div className={`hidden gap-4 border-b border-stone-100 px-4 py-2 text-xs font-medium uppercase tracking-wider text-stone-400 lg:grid ${showStatus ? COLS_STATUS : COLS}`}>
+              <span>Page</span><span>Location</span>{showStatus && <span>Status</span>}<span>Feedback</span><span>Updated</span><span className="w-[250px]" />
             </div>
             {visible.length === 0 && (
               <p className="p-10 text-center text-sm text-stone-500">
@@ -377,7 +396,7 @@ export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, testSite
               const client = clientById.get(p.client_id);
               const path = folderPath(p.folder_id);
               return (
-                <div key={p.id} className="grid grid-cols-1 gap-x-4 gap-y-2 border-b border-stone-100 px-4 py-3 last:border-b-0 lg:grid-cols-[minmax(0,1fr)_200px_170px_90px_auto] lg:items-center">
+                <div key={p.id} className={`grid grid-cols-1 gap-x-4 gap-y-2 border-b border-stone-100 px-4 py-3 last:border-b-0 lg:items-center ${showStatus ? COLS_STATUS : COLS}`}>
                   <div className="min-w-0">
                     <Link href={`/review${pathOf(p)}`} className="flex items-center gap-2 font-medium hover:underline">
                       {p.unread > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-blue-600" title={`${p.unread} new since you last opened it`} />}
@@ -388,6 +407,17 @@ export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, testSite
                   <button onClick={() => selectScope(p.client_id, p.folder_id)} title={`${client?.name ?? ""}${path.map((f) => ` › ${f.name}`).join("")} — click to show this folder`} className="min-w-0 truncate text-left text-xs text-stone-500 hover:text-stone-900">
                     {client?.name}{path.map((f) => ` › ${f.name}`).join("")}
                   </button>
+                  {showStatus && (
+                    <StatusPicker
+                      page={p}
+                      canChange={isAdmin || (!!p.role && p.role !== "team")}
+                      onChange={async (status) => {
+                        const res = await setPageStatusAction(p.id, status);
+                        if (res.error) flash(res.error);
+                        else { flash(`Status: ${statusOf(status).label}`); router.refresh(); }
+                      }}
+                    />
+                  )}
                   <div className="flex flex-wrap gap-1.5 text-xs">
                     {p.unread > 0 && <span className="rounded-full bg-blue-600 px-2 py-0.5 font-medium text-white">{p.unread} new</span>}
                     {p.pending > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800">{p.pending} awaiting approval</span>}
@@ -399,12 +429,17 @@ export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, testSite
                     <a href={pathOf(p)} target="_blank" className="rounded-lg px-2.5 py-1.5 text-sm text-stone-600 hover:bg-stone-100">View live</a>
                     {(isAdmin || p.role === "team") && <Link href={`/dashboard/pages/${p.id}`} className="rounded-lg px-2.5 py-1.5 text-sm text-stone-600 hover:bg-stone-100">Share</Link>}
                     <Link href={`/review${pathOf(p)}`} className="rounded-lg bg-stone-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-stone-700">Open</Link>
-                    {isAdmin && (
+                    {(isAdmin || p.role === "team") && (
                       <Menu
                         id={`page:${p.id}`} open={menu === `page:${p.id}`} setMenu={setMenu}
                         items={[
-                          ["Rename / move", () => setModal({ kind: "page", page: p, clientId: p.client_id, folderId: p.folder_id })],
-                          ["Delete page", () => setModal({ kind: "confirm", title: `Delete “${p.title}”?`, message: "This permanently deletes the page, its live link, every version, draft and comment. This can't be undone.", confirm: "Delete page", run: () => deletePageAction(p.id) })],
+                          ...(isAdmin ? [["Rename / move", () => setModal({ kind: "page", page: p, clientId: p.client_id, folderId: p.folder_id })] as [string, () => void]] : []),
+                          ["Duplicate", async () => {
+                            const res = await duplicatePageAction(p.id);
+                            if (res.error) flash(res.error);
+                            else { flash(`Duplicated as “${p.title} (copy)”`); router.refresh(); }
+                          }],
+                          ...(isAdmin ? [["Delete page", () => setModal({ kind: "confirm", title: `Move “${p.title}” to Trash?`, message: "The page and its link are hidden right away. You can restore it from Admin → Trash for 30 days; after that it's deleted for good.", confirm: "Move to Trash", run: () => deletePageAction(p.id) })] as [string, () => void]] : []),
                         ]}
                       />
                     )}
@@ -448,6 +483,38 @@ export function DashboardApp({ isAdmin, peopleCount, teamCount, manage, testSite
 }
 
 // ---- small building blocks ------------------------------------------------------------------------
+
+/** Coloured status pill; a dropdown for people who may change it. */
+function StatusPicker({ page, canChange, onChange }: { page: PageItem; canChange: boolean; onChange: (status: string) => Promise<void> }) {
+  const current = page.status ?? "not_started";
+  const [value, setValue] = useState(current);
+  const [busy, setBusy] = useState(false);
+  // Follow the server value after a refresh (another person may have changed it).
+  const [seen, setSeen] = useState(current);
+  if (seen !== current) { setSeen(current); setValue(current); }
+  const s = statusOf(value);
+  const title = page.status_change ? `Changed by ${page.status_change.by} · ${timeAgo(page.status_change.at)}` : "Status";
+  if (!canChange) return <span title={title} className={`justify-self-start rounded-full px-2.5 py-1 text-xs font-medium ${s.className}`}>{s.label}</span>;
+  return (
+    <select
+      value={value}
+      disabled={busy}
+      title={title}
+      aria-label="Page status"
+      onChange={async (e) => {
+        const next = e.target.value;
+        setValue(next);
+        setBusy(true);
+        await onChange(next);
+        setBusy(false);
+      }}
+      className={`justify-self-start cursor-pointer rounded-full border-0 py-1 pl-2.5 text-xs font-medium outline-none ring-stone-300 focus:ring-2 disabled:opacity-60 ${s.className}`}
+      style={{ paddingRight: "1.75rem", backgroundPosition: "right 0.5rem center", backgroundSize: "0.85rem" }}
+    >
+      {STATUSES.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+    </select>
+  );
+}
 
 type MenuItems = [string, () => void][];
 

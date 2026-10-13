@@ -46,7 +46,7 @@ export async function findByPath(clientSlug: string, segments: string[]) {
   const pageSlug = segments[segments.length - 1];
   const [page] = await sql`
     SELECT p.id, p.template, p.slug, c.slug AS client_slug FROM pages p JOIN clients c ON c.id = p.client_id
-    WHERE c.slug = ${clientSlug} AND p.slug = ${pageSlug}`;
+    WHERE c.slug = ${clientSlug} AND p.slug = ${pageSlug} AND p.deleted_at IS NULL`;
   if (page) {
     const path = (await pagePath(page.id))!;
     return {
@@ -54,7 +54,9 @@ export async function findByPath(clientSlug: string, segments: string[]) {
       redirect: path === requested ? null : path,
     };
   }
-  const [moved] = await sql`SELECT page_id FROM redirects WHERE client_slug = ${clientSlug} AND page_slug = ${pageSlug}`;
+  const [moved] = await sql`
+    SELECT r.page_id FROM redirects r JOIN pages p ON p.id = r.page_id AND p.deleted_at IS NULL
+    WHERE r.client_slug = ${clientSlug} AND r.page_slug = ${pageSlug}`;
   return { page: null, redirect: moved ? await pagePath(moved.page_id) : null };
 }
 

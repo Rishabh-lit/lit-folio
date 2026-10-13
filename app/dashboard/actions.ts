@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { clerkClient } from "@clerk/nextjs/server";
 import { sql } from "@/lib/db";
-import { canManage, getViewer, HttpError, ownerEmails } from "@/lib/auth";
-import { createPage } from "@/lib/pages";
+import { canManage, getRole, getViewer, HttpError, ownerEmails } from "@/lib/auth";
+import { isStatus, statusOf } from "@/lib/status";
+import { createPage, getPublished } from "@/lib/pages";
 import { slugify, slugProblem } from "@/lib/slugs";
 import { pagePath } from "@/lib/serve-page";
 
@@ -79,7 +80,7 @@ export async function renameClientAction(id: string, name: string, slug = "") {
 export async function deleteClientAction(id: string) {
   return adminAction(async () => {
     const [{ n }] = await sql`SELECT count(*)::int AS n FROM pages WHERE client_id = ${id}`;
-    if (n > 0) throw new HttpError(409, `This client still has ${n} page${n === 1 ? "" : "s"}. Move or delete them first.`);
+    if (n > 0) throw new HttpError(409, `This client still has ${n} page${n === 1 ? "" : "s"} (including any in Trash). Move them, or delete them forever from Trash, first.`);
     await sql`DELETE FROM clients WHERE id = ${id}`;
   });
 }
@@ -160,7 +161,7 @@ export async function updatePageAction(id: string, input: { title: string; clien
     const problem = slugProblem(slug, "page");
     if (problem) throw new HttpError(400, problem);
     if ((await sql`SELECT 1 FROM pages WHERE client_id = ${input.clientId} AND slug = ${slug} AND id <> ${id}`).length) {
-      throw new HttpError(409, "That client already has a page with this URL");
+      throw new HttpError(409, "That client already has a page with this URL (check Trash too)");
     }
     const moved = slug !== current.slug || input.clientId !== current.client_id;
     if (moved) {
@@ -178,11 +179,58 @@ export async function updatePageAction(id: string, input: { title: string; clien
   });
 }
 
-/** Permanently deletes a page with its versions, drafts, comments and invites. */
+/** Moves a page to Trash (admins only): hidden everywhere and its link stops working; restorable for 30 days. */
 export async function deletePageAction(id: string) {
-  return adminAction(async () => {
-    await sql`DELETE FROM pages WHERE id = ${id}`;
+  return adminAction(async (viewer) => {
+    await sql`UPDATE pages SET deleted_at = now(), deleted_by = ${viewer.email} WHERE id = ${id} AND deleted_at IS NULL`;
+    revalidatePath("/dashboard/trash");
   });
+}
+
+/** Brings a page back from Trash, with the same link, content, history, comments and access. */
+export async function restorePageAction(id: string) {
+  return adminAction(async () => {
+    await sql`UPDATE pages SET deleted_at = NULL, deleted_by = NULL WHERE id = ${id}`;
+    revalidatePath("/dashboard/trash");
+  });
+}
+
+/** Permanently deletes a page in Trash with its versions, drafts, comments and invites. */
+export async function deletePageForeverAction(id: string) {
+  return adminAction(async () => {
+    await sql`DELETE FROM pages WHERE id = ${id} AND deleted_at IS NOT NULL`;
+    revalidatePath("/dashboard/trash");
+  });
+}
+
+/** Copies a page's design and current live content into a new page in the same folder (fresh history,
+ *  no comments or invitations). Admins anywhere; team members on pages they manage. */
+export async function duplicatePageAction(id: string): Promise<ActionResult> {
+  try {
+    const viewer = await getViewer();
+    if (!viewer || !UUID.test(id) || !(await canManage(viewer, { pageId: id }))) return { error: "You can’t duplicate this page" };
+    const [page] = await sql`SELECT client_id, folder_id, title, slug, template FROM pages WHERE id = ${id} AND deleted_at IS NULL`;
+    if (!page) return { error: "Page not found" };
+    const { content } = await getPublished(id);
+    // First free URL name: <slug>-copy, <slug>-copy-2, …
+    let slug = `${page.slug}-copy`.slice(0, 80);
+    for (let n = 2; (await sql`SELECT 1 FROM pages WHERE client_id = ${page.client_id} AND slug = ${slug}`).length; n++) slug = `${page.slug}-copy-${n}`.slice(0, 80);
+    const copy = await createPage(
+      { clientId: page.client_id, folderId: page.folder_id, title: `${page.title} (copy)`, slug, template: page.template },
+      viewer,
+      { content, note: `Duplicated from “${page.title}”` }
+    );
+    // A team member whose access is to the original page only (not its folder) manages the copy too.
+    if (viewer.isTeam && !(await canManage(viewer, { pageId: copy.id }))) {
+      await sql`INSERT INTO members (page_id, email, role, invited_by) VALUES (${copy.id}, ${viewer.email}, 'team', ${viewer.email})`;
+    }
+    revalidatePath("/dashboard");
+    return { id: copy.id, slug: copy.slug };
+  } catch (err) {
+    if (err instanceof HttpError) return { error: err.message };
+    console.error(err);
+    return { error: "Couldn’t duplicate the page" };
+  }
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -388,4 +436,22 @@ export async function removeTeamMemberAction(formData: FormData) {
   revalidatePath("/dashboard/team");
   revalidatePath("/dashboard/access");
   revalidatePath("/dashboard");
+}
+
+// ---- page status -----------------------------------------------------------------------------
+/** Sets a page's status. Allowed for the owner, admins and the page's clients — not team members. */
+export async function setPageStatusAction(pageId: string, status: string): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: "Please sign in again" };
+  if (!UUID.test(pageId) || !isStatus(status)) return { error: "Unknown status" };
+  if (!viewer.isAdmin && (viewer.isTeam || !(await getRole(viewer, pageId)))) return { error: "You can’t change this page’s status" };
+  const [page] = await sql`SELECT status FROM pages WHERE id = ${pageId}`;
+  if (!page) return { error: "Page not found" };
+  if (page.status === status) return {};
+  await sql`UPDATE pages SET status = ${status} WHERE id = ${pageId}`;
+  await sql`
+    INSERT INTO page_status_log (page_id, status, changed_by_email, changed_by_name)
+    VALUES (${pageId}, ${status}, ${viewer.email}, ${viewer.name})`;
+  revalidatePath("/dashboard");
+  return { slug: statusOf(status).label };
 }

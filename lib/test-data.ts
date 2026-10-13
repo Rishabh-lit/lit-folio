@@ -6,7 +6,7 @@ import { describeChanges, type Section } from "./test-data-diff";
  *  tables are never silently left out. */
 const TABLES = [
   "clients", "folders", "pages", "versions", "drafts", "comments",
-  "members", "folder_members", "team", "redirects", "page_seen", "notification_state",
+  "members", "folder_members", "team", "redirects", "page_seen", "notification_state", "page_status_log",
 ] as const;
 
 const host = (url: string) => new URL(url.replace(/^postgres(ql)?:/, "http:")).hostname.replace("-pooler", "");

@@ -1,3 +1,5 @@
+import { statusOf } from "./status";
+
 /** Describes, in plain words, how the review site's test data changes when it's replaced with live data.
  *  "added" = only in live (appears on the review site), "removed" = only on the review site (disappears),
  *  "changed" = exists in both but differs. Pure function — no database access. */
@@ -81,6 +83,8 @@ export function describeChanges(test: Data, live: Data): Section[] {
       if (before.folder_id !== after.folder_id) out.push(`moved to ${folder(after.folder_id)}`);
       if (before.client_id !== after.client_id) out.push(`moved to client ${client(after.client_id)}`);
       if (before.published_version_id !== after.published_version_id) out.push("different live version");
+      if (!before.deleted_at !== !after.deleted_at) out.push(after.deleted_at ? "moved to Trash" : "restored from Trash");
+      if (before.status !== after.status) out.push(`status ${statusOf(String(before.status)).label} → ${statusOf(String(after.status)).label}`);
       return out.length ? [{ kind: "changed", text: `${after.title}: ${out.join(", ")}` }] : [];
     }),
   ]);
@@ -138,6 +142,8 @@ export function describeChanges(test: Data, live: Data): Section[] {
   const quiet: Change[] = [];
   const r = compare("redirects", test.redirects, live.redirects);
   if (r.added.length || r.removed.length) quiet.push({ kind: "changed", text: `Old-address redirects: ${r.added.length} added, ${r.removed.length} removed` });
+  const sl = compare("page_status_log", test.page_status_log, live.page_status_log);
+  if (sl.added.length || sl.removed.length) quiet.push({ kind: "changed", text: `Status history: ${sl.added.length} added, ${sl.removed.length} removed` });
   const seen = compare("page_seen", test.page_seen, live.page_seen);
   const ns = compare("notification_state", test.notification_state, live.notification_state);
   const n = seen.added.length + seen.removed.length + seen.changed.length + ns.added.length + ns.removed.length + ns.changed.length;

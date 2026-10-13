@@ -16,24 +16,28 @@ export default async function Dashboard() {
   let pages: PageItem[];
   if (viewer.isAdmin) {
     pages = (await sql`
-        SELECT p.id, p.slug, p.title, p.client_id, p.folder_id, p.updated_at, p.created_at, v.number AS version, NULL AS role,
+        SELECT p.id, p.slug, p.title, p.client_id, p.folder_id, p.updated_at, p.created_at, v.number AS version, p.status,
+          (SELECT json_build_object('by', l.changed_by_name, 'at', l.created_at) FROM page_status_log l WHERE l.page_id = p.id ORDER BY l.created_at DESC LIMIT 1) AS status_change, NULL AS role,
           (SELECT count(*)::int FROM comments m WHERE m.page_id = p.id AND m.parent_id IS NULL AND NOT m.resolved) AS open_comments,
           (SELECT count(*)::int FROM drafts d WHERE d.page_id = p.id AND d.status = 'submitted') AS pending
-        FROM pages p LEFT JOIN versions v ON v.id = p.published_version_id`) as PageItem[];
+        FROM pages p LEFT JOIN versions v ON v.id = p.published_version_id
+        WHERE p.deleted_at IS NULL`) as PageItem[];
   } else {
     // Pages shared directly, through a folder, or through the whole client.
     const access = await accessiblePages(viewer.email, viewer.isTeam);
     const roleOf = new Map(access.map((a) => [a.page_id, a.role]));
     pages = access.length
       ? ((await sql`
-          SELECT p.id, p.slug, p.title, p.client_id, p.folder_id, p.updated_at, p.created_at, v.number AS version,
+          SELECT p.id, p.slug, p.title, p.client_id, p.folder_id, p.updated_at, p.created_at, v.number AS version, p.status,
+          (SELECT json_build_object('by', l.changed_by_name, 'at', l.created_at) FROM page_status_log l WHERE l.page_id = p.id ORDER BY l.created_at DESC LIMIT 1) AS status_change,
             (SELECT count(*)::int FROM comments m WHERE m.page_id = p.id AND m.parent_id IS NULL AND NOT m.resolved) AS open_comments,
             (SELECT count(*)::int FROM drafts d WHERE d.page_id = p.id AND d.status = 'submitted') AS pending
           FROM pages p LEFT JOIN versions v ON v.id = p.published_version_id
           WHERE p.id = ANY(${[...roleOf.keys()]})`) as PageItem[]).map((p) => {
             const role = roleOf.get(p.id) ?? null;
             // Only people who can approve see how many changes are waiting.
-            return { ...p, role, pending: role === "team" ? p.pending : 0 };
+            // Team members don't see page status.
+            return { ...p, role, pending: role === "team" ? p.pending : 0, ...(viewer.isTeam ? { status: null, status_change: null } : {}) };
           })
       : [];
   }
@@ -64,8 +68,9 @@ export default async function Dashboard() {
   const [counts] = viewer.isAdmin
     ? await sql`SELECT
         (SELECT count(*) FROM (SELECT email FROM members WHERE role <> 'team' UNION SELECT email FROM folder_members WHERE role <> 'team') e)::int AS people,
-        (SELECT count(*) FROM team)::int + ${ownerEmails().length}::int AS team`
-    : [{ people: 0, team: 0 }];
+        (SELECT count(*) FROM team)::int + ${ownerEmails().length}::int AS team,
+        (SELECT count(*) FROM pages WHERE deleted_at IS NOT NULL)::int AS trash`
+    : [{ people: 0, team: 0, trash: 0 }];
 
   // Where a team member may share with clients: whole clients and folders (with subfolders) assigned to them.
   const manage = { clients: [] as string[], folders: [] as string[] };
@@ -87,7 +92,9 @@ export default async function Dashboard() {
         isAdmin={viewer.isAdmin}
         peopleCount={counts.people}
         teamCount={counts.team}
+        trashCount={counts.trash}
         manage={manage}
+        showStatus={!viewer.isTeam}
         testSite={viewer.isAdmin && isTestSite()}
         pages={pages.map((p) => ({ ...p, updated_at: new Date(p.updated_at).toISOString(), created_at: new Date(p.created_at).toISOString() }))}
         clients={clients}

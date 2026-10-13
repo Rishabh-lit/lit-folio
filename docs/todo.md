@@ -1,5 +1,7 @@
 # To do and known limits
 
+Capacity estimates and the prioritised improvements backlog are in [scaling-plan.md](scaling-plan.md).
+
 ## Waiting on a decision
 - **Email domain**: verify a domain in Resend so emails reach team and clients (owner picks domain + sender address;
   then set `EMAIL_FROM`).

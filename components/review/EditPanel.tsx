@@ -17,7 +17,9 @@ function isLive(content: Content, key: string) {
 
 export function EditPanel({
   template, role, merged, draft, entries, saveStatus, focusImageKey, onUndo, onImage, onAlt, onLink, onList, onSubmit, onWithdraw, onDiscard, onPublish,
+  imageSizes,
 }: {
+  imageSizes: Record<string, [number, number]>;
   template: string; role: Role; merged: Content; draft: DraftRow | null; entries: ChangeEntry[]; saveStatus: SaveStatus; focusImageKey: string | null;
   onUndo: (entry: ChangeEntry) => void; onImage: (key: string, file: File) => Promise<void>; onAlt: (key: string, alt: string) => void;
   onLink: (key: string, url: string) => void; onList: (op: ListOp, listKey: string, id: string) => void;
@@ -88,6 +90,7 @@ export function EditPanel({
             <ul className="space-y-2">
               {images.map(([key, field]) => (
                 <ImageRow key={key} template={template} label={labelForKey(key, merged.lists)} src={field.v} alt={field.alt ?? ""} highlight={focusImageKey === key}
+                  size={imageSizes[key] ?? imageSizes[key.replace(/\.(\d+)~[^.]+\./g, ".$1.")]}
                   onFile={(file) => onImage(key, file)} onAlt={(alt) => onAlt(key, alt)} />
               ))}
             </ul>
@@ -152,30 +155,58 @@ function IconBtn({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonEl
   );
 }
 
-function ImageRow({ template, label, src, alt, highlight, onFile, onAlt }: {
-  template: string; label: string; src: string; alt: string; highlight: boolean; onFile: (f: File) => Promise<void>; onAlt: (alt: string) => void;
+/** "wide", "tall" or "square" for a width/height pair. */
+const shapeOf = (w: number, h: number) => (w / h > 1.15 ? "wide" : h / w > 1.15 ? "tall" : "square");
+
+/** Reads an image file's pixel size in the browser. */
+function fileSize(file: File): Promise<[number, number] | null> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { resolve([img.naturalWidth, img.naturalHeight]); URL.revokeObjectURL(url); };
+    img.onerror = () => { resolve(null); URL.revokeObjectURL(url); };
+    img.src = url;
+  });
+}
+
+function ImageRow({ template, label, src, alt, highlight, size, onFile, onAlt }: {
+  template: string; label: string; src: string; alt: string; highlight: boolean; size?: [number, number];
+  onFile: (f: File) => Promise<void>; onAlt: (alt: string) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [warning, setWarning] = useState("");
   return (
     <li ref={(el) => { if (highlight && el) el.scrollIntoView({ block: "nearest", behavior: "smooth" }); }}
       className={`flex gap-3 rounded-lg border bg-white p-2 ${highlight ? "border-orange-400 ring-2 ring-orange-100" : "border-stone-200"}`}>
       <img src={assetUrl(template, src)} alt="" className="h-16 w-20 shrink-0 rounded object-cover" />
       <div className="min-w-0 flex-1 space-y-1">
         <div className="truncate text-xs text-stone-500">{label}</div>
+        {size && (
+          <div className="text-[11px] text-stone-400">Recommended: {size[0]} × {size[1]} px or larger ({shapeOf(size[0], size[1])})</div>
+        )}
         <input defaultValue={alt} placeholder="Alt text (describes the image)" onBlur={(e) => e.target.value !== alt && onAlt(e.target.value)}
           className="w-full rounded-md border border-stone-300 px-2 py-1 text-xs outline-none focus:border-stone-900" />
         <button disabled={busy} onClick={() => input.current?.click()} className="text-xs font-medium text-blue-700 hover:underline disabled:opacity-50">
           {busy ? "Uploading…" : "Replace image"}
         </button>
         {error && <p className="text-xs text-red-600">{error}</p>}
+        {warning && <p className="text-xs text-amber-700">{warning}</p>}
         <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden
           onChange={async (e) => {
             const file = e.target.files?.[0];
             e.target.value = "";
             if (!file) return;
-            setBusy(true); setError("");
+            setBusy(true); setError(""); setWarning("");
+            // Warn (don't block) when the upload is much smaller or a different shape than the design expects.
+            const got = size ? await fileSize(file) : null;
+            if (size && got) {
+              const notes: string[] = [];
+              if (got[0] < size[0] * 0.6 && got[1] < size[1] * 0.6) notes.push("smaller than recommended, so it may look blurry");
+              if (shapeOf(got[0], got[1]) !== shapeOf(size[0], size[1])) notes.push(`${shapeOf(got[0], got[1])} while this spot is ${shapeOf(size[0], size[1])}, so parts will be cropped`);
+              if (notes.length) setWarning(`This image is ${got[0]} × ${got[1]} px: ${notes.join("; ")}.`);
+            }
             try { await onFile(file); } catch (err) { setError(err instanceof Error ? err.message : "Upload failed"); }
             setBusy(false);
           }} />

@@ -19,6 +19,21 @@ The strongest access wins (e.g. "comment" on a folder + "edit" on one page = can
 
 Moving a page out of a shared folder removes it from that share; deleting a folder removes its share.
 
+## Page status
+Dashboard column **Status**: Not started · Design · Development · In progress · Waiting on client · In review ·
+On hold · Live / Done. The owner, admins and the page's **clients** can change it (click the coloured pill);
+**team members don't see it**. Filter: page filter → *Status: …*. Each change is logged (hover the pill for who
+and when) and shows in the bell for the others (not team members).
+
+## Duplicate and Trash
+- **Duplicate** (page ⋯ menu): admins, and team members on pages they manage. Makes "<name> (copy)" in the same
+  folder with URL `<slug>-copy`, the same design and the original's **live content** as version 1 — no comments,
+  history, drafts or invitations. A team member with page-only access manages the copy too.
+- **Delete page** (admins only) moves it to **Admin → Trash**: hidden everywhere, link stops working, but content,
+  versions, comments and access are kept. **Preview** (admins only) shows it as it last looked live, with an
+  "In Trash" banner. **Restore** brings it back with the same link. After **30 days** the
+  daily job deletes it for good (or **Delete forever** sooner). Clients and team members can't delete.
+
 ## Screens (bottom-left of the dashboard, admins only)
 - **Client access**: everyone invited (not the team), one row per person; click to see/remove items or
   "Remove from everything". Filter by email or client.

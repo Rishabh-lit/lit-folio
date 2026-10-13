@@ -621,6 +621,7 @@ export function ReviewApp({ pageId, path, template, lastSeen = null }: { pageId:
             {tab === "edit" && canEdit && (
               <EditPanel
                 template={template} role={role} merged={merged} draft={state.myDraft} entries={myEntries} saveStatus={saveStatus} focusImageKey={focusImageKey}
+                imageSizes={state.imageSizes ?? {}}
                 onUndo={onUndo} onImage={onImage} onAlt={onAlt} onLink={onLink} onList={onList}
                 onSubmit={() => draftAction("submit")} onWithdraw={() => draftAction("withdraw")}
                 onDiscard={() => draftAction("discard")} onPublish={(note) => draftAction("publish", note)}
