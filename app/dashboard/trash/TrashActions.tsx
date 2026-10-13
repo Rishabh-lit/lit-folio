@@ -19,6 +19,9 @@ export function TrashActions({ id, title }: { id: string; title: string }) {
   return (
     <div className="flex items-center gap-2">
       {error && <span className="text-xs text-red-600">{error}</span>}
+      <a href={`/dashboard/trash/${id}/preview`} target="_blank" rel="noopener" className="rounded-lg px-3 py-1.5 font-medium text-stone-600 hover:bg-stone-100">
+        Preview
+      </a>
       <button disabled={!!busy} onClick={() => run("restore")} className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 font-medium hover:bg-stone-50 disabled:opacity-50">
         {busy === "restore" ? "Restoring…" : "Restore"}
       </button>
