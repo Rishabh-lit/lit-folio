@@ -80,7 +80,7 @@
     renderDots();
   }
 
-  // ---- generic sliders (team, products on phones): arrows, dots, swipe and mouse drag -------------
+  // ---- generic sliders (products on phones): arrows, dots, swipe and mouse drag -------------
   document.querySelectorAll("[data-slider]").forEach((rail) => {
     const nav = document.querySelector(`.slider-nav[data-for="${rail.dataset.slider}"]`);
     if (!nav) return;
