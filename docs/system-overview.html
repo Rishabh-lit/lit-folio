@@ -32,8 +32,19 @@
 
   /* The map is drawn on a fixed 1600 × 1000 canvas and scaled to fit the window. */
   #stage { position: absolute; inset: 0; }
-  #canvas { position: absolute; left: 50%; top: 50%; width: 1600px; height: 1000px; transform-origin: center center; }
-  svg#wires { position: absolute; inset: 0; width: 1600px; height: 1000px; pointer-events: none; overflow: visible; }
+  .canvas { position: absolute; left: 50%; top: calc(50% + 22px); width: 1600px; height: 1000px; transform-origin: center center; }
+  .canvas[hidden] { display: none; }
+  svg.wires { position: absolute; inset: 0; width: 1600px; height: 1000px; pointer-events: none; overflow: visible; }
+  .tabs { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+  .tabs button { border: 0; background: none; padding: 6px 14px; border-radius: 999px; font: 600 12.5px var(--sans); color: var(--muted); cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+  .gate { border-left: 4px solid var(--req); }
+  .skill { border-left: 4px solid var(--ship); }
+  .agent { border-left: 4px solid var(--data); }
+  .out { border-left: 4px solid var(--test); }
+  .kit { border: 2px solid var(--ship); background: var(--ship-soft); }
+  .kit h3 { font-size: 15px; }
+  .proposed { position: absolute; right: 24px; top: 46px; font-size: 11px; font-weight: 600; color: var(--mail); background: var(--mail-soft); padding: 2px 10px; border-radius: 999px; }
 
   header { position: absolute; left: 24px; top: 16px; right: 24px; display: flex; align-items: center; gap: 14px; white-space: nowrap; }
   header h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; flex: none; }
@@ -77,8 +88,12 @@
 </style>
 </head>
 <body>
+<nav class="tabs" role="tablist" aria-label="View">
+  <button role="tab" data-view="today" aria-selected="true">How it works today</button>
+  <button role="tab" data-view="planned" aria-selected="false">Planned: page-building system</button>
+</nav>
 <div id="stage">
-<div id="canvas">
+<div class="canvas" id="canvas" data-view="today">
   <header>
     <h1>Lit Folio — how everything connects</h1>
     <p>How clients, our team and visitors use Lit Folio — and how every change is checked before it goes live.</p>
@@ -230,7 +245,7 @@
     <p>Nothing reaches the live site without the owner’s approval · every change is tried on the review site first · client edits wait for approval · every version can be restored · deleted pages stay in Trash for 30 days · people only see what’s shared with them</p>
   </div>
 
-  <svg id="wires" aria-hidden="true">
+  <svg class="wires" aria-hidden="true">
     <defs>
       <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
         <path d="M0,0 L10,5 L0,10 z" fill="context-stroke"></path>
@@ -241,6 +256,145 @@
   <div class="foot">
     <span>Live: lit-folio.vercel.app · Review: lit-folio-review.vercel.app · Code: GitHub (private) · Hosting: Vercel · Database: Neon · Sign-in: Clerk · Email: Resend</span>
     <span>Updated 13 Oct 2026</span>
+  </div>
+</div>
+
+<div class="canvas" id="canvas2" data-view="planned" hidden>
+  <header>
+    <h1>Lit Folio — planned page-building system</h1>
+    <p>Proposed direction: how new pages get built from Figma or from copy, and checked twice before the owner sees them.</p>
+    <div class="legend">
+      <span><i style="background:var(--req)"></i>Owner decides</span>
+      <span><i style="background:var(--ship)"></i>Skill (written process)</span>
+      <span><i style="background:var(--data)"></i>Agent</span>
+      <span><i style="background:var(--test)"></i>Result</span>
+    </div>
+  </header>
+  <span class="proposed">Proposed · for discussion · not built yet</span>
+
+  <div class="col-title" style="left:24px; top:74px">1 · Starting point</div>
+  <div class="col-title" style="left:284px; top:74px">2 · Prepare</div>
+  <div class="col-title" style="left:640px; top:74px">3 · Client design kit</div>
+  <div class="col-title" style="left:960px; top:74px">4 · Build &amp; review</div>
+  <div class="col-title" style="left:1300px; top:74px">5 · Ship</div>
+
+  <!-- 1 · STARTING POINT -->
+  <div class="box gate" id="inFigma" style="left:24px; top:110px; width:220px">
+    <h3>A · Figma design</h3>
+    <p>A designer's Figma frame (desktop; mobile designed by us).</p>
+  </div>
+  <div class="box gate" id="inCopyKit" style="left:24px; top:290px; width:220px">
+    <h3>B · Copy + existing homepage</h3>
+    <p>E.g. an About page's text for a client whose homepage is already built.</p>
+  </div>
+  <div class="box gate" id="inCopyOnly" style="left:24px; top:470px; width:220px">
+    <h3>C · Copy only, no design</h3>
+    <p>A new client with text but no Figma and no homepage yet.</p>
+  </div>
+
+  <!-- 2 · PREPARE -->
+  <div class="box skill" id="prepFigma" style="left:284px; top:100px; width:310px">
+    <h3>page-from-figma <span class="tag t-ship">skill</span></h3>
+    <p>Figma review report: sections, sizes, assets, interactions, open questions.</p>
+    <p style="margin-top:4px"><span class="tag t-req">Owner answers the questions</span></p>
+  </div>
+  <div class="box skill" id="prepCopy" style="left:284px; top:280px; width:310px">
+    <h3>page-from-copy <span class="tag t-ship">skill</span></h3>
+    <p>Reads the copy: goal, key messages, proof, calls to action → a one-page outline of sections.</p>
+    <p style="margin-top:4px"><span class="tag t-req">Owner approves the outline</span></p>
+  </div>
+  <div class="box skill" id="prepDesign" style="left:284px; top:460px; width:310px">
+    <h3>design-from-copy <span class="tag t-ship">skill</span></h3>
+    <p>Brand intake (logo, colours, sites they like) → 2–3 style tiles with the real hero copy, desktop + phone.</p>
+    <p style="margin-top:4px"><span class="tag t-req">Owner picks a direction</span></p>
+  </div>
+
+  <!-- 3 · KIT -->
+  <div class="box kit" id="kit" style="left:640px; top:200px; width:270px">
+    <h3>Client design kit</h3>
+    <ul>
+      <li>Colours, fonts, type scale, spacing, buttons</li>
+      <li>Tested section blocks: hero, image + text, card grid, slider, quote, testimonials, CTA, logo strip</li>
+      <li>Shared header &amp; footer for all the client's pages</li>
+      <li>Phone (mobile-first) and tablet rules</li>
+      <li>Guidelines: which block for which content</li>
+    </ul>
+    <p style="margin-top:6px">A: extracted from the Figma build · B: reused · C: created from the chosen direction</p>
+  </div>
+
+  <!-- 4 · BUILD & REVIEW -->
+  <div class="box agent" id="builder" style="left:960px; top:120px; width:280px">
+    <h3>Builder agent <span class="tag t-live">agent</span></h3>
+    <p>Uses the kit's blocks and rules to build the page on a work branch: editable content, WebP images, desktop / tablet / phone.</p>
+  </div>
+  <div class="box agent" id="reviewer" style="left:960px; top:300px; width:280px">
+    <h3>Reviewer agent <span class="tag t-live">agent</span></h3>
+    <p>Independent check: sees only screenshots, the kit and the checklist. Returns concrete findings.</p>
+  </div>
+  <div class="box skill" id="checks" style="left:960px; top:470px; width:280px">
+    <h3>visual-design-qa <span class="tag t-ship">skill</span></h3>
+    <p>Checklist from real feedback + automatic checks: screenshots at 390–1920, no sideways scroll, cropped faces, slider controls, accessibility, speed.</p>
+    <p style="margin-top:4px">Optional: Anthropic's <code>frontend-design</code> — new designs only (route C).</p>
+  </div>
+
+  <!-- 5 · SHIP -->
+  <div class="box out" id="reviewSite" style="left:1300px; top:130px; width:276px">
+    <h3>Review site <span class="tag t-test">test data</span></h3>
+    <p>Owner checks the page on any device.</p>
+  </div>
+  <div class="box gate" id="goLive" style="left:1300px; top:290px; width:276px">
+    <h3>Owner says “go live”</h3>
+    <p>Nothing goes live without this.</p>
+  </div>
+  <div class="box out" id="livePage" style="left:1300px; top:440px; width:276px">
+    <h3>Live page</h3>
+    <p>Shared with the client in Lit Folio: comments, content edits, approvals, version history.</p>
+  </div>
+
+  <!-- BOTTOM -->
+  <div class="zone" style="left:24px; top:668px; width:1552px; height:250px"><span class="zone-label">HOW WE GET THERE</span></div>
+  <div class="box gate" id="decisions" style="left:44px; top:692px; width:470px">
+    <h3>Owner decision points</h3>
+    <ul>
+      <li>Figma questions answered (route A)</li>
+      <li>Page outline approved before building (routes B, C)</li>
+      <li>Design direction chosen from 2–3 style tiles (route C)</li>
+      <li>Final check on the review site, then “go live”</li>
+    </ul>
+  </div>
+  <div class="box skill" id="phases" style="left:534px; top:692px; width:500px">
+    <h3>Delivery plan</h3>
+    <ul>
+      <li><b>Phase 1</b> · Extract the first client kit + shared header/footer (~1 day)</li>
+      <li><b>Phase 2</b> · The four skills + copy-brief and brand-intake templates (~½ day)</li>
+      <li><b>Phase 3</b> · Builder and reviewer agents + extra QA checks (~½ day)</li>
+      <li><b>Phase 4</b> · Pilot: an About page built from copy (~1 day)</li>
+    </ul>
+  </div>
+  <div class="box out" id="safeWay" style="left:1054px; top:692px; width:502px">
+    <h3>Built safely, reviewed before merging</h3>
+    <ul>
+      <li>All work on one branch with a draft pull request</li>
+      <li>One commit per phase; private preview link on test data</li>
+      <li>Proof the current homepage looks identical (before/after screenshots)</li>
+      <li>Owner reviews, then merges → review site → “go live”</li>
+    </ul>
+  </div>
+  <div class="box" id="benefits" style="left:44px; top:838px; width:1512px">
+    <h3>Why</h3>
+    <p>Internal pages match the homepage automatically · most issues are caught by the reviewer before the owner sees them · new clients can start from copy alone · every lesson from past feedback becomes a written rule</p>
+  </div>
+
+  <svg class="wires" aria-hidden="true">
+    <defs>
+      <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="context-stroke"></path>
+      </marker>
+    </defs>
+  </svg>
+  <div class="foot">
+    <span>Proposed direction for Lit Folio's page building — routes A, B and C all end in the same review and approval steps.</span>
+    <span>Updated 14 Oct 2026</span>
   </div>
 </div>
 </div>
@@ -271,13 +425,28 @@
     ["vbuild", "tolive", "ship", "", "r", "l"],
   ];
 
-  const canvas = document.getElementById("canvas");
-  const svg = document.getElementById("wires");
+  const WIRES2 = [
+    ["inFigma", "prepFigma", "req", "", "r", "l"],
+    ["inCopyKit", "prepCopy", "req", "", "r", "l"],
+    ["inCopyOnly", "prepDesign", "req", "", "r", "l"],
+    ["prepFigma", "kit", "ship", "extract", "r", "l"],
+    ["prepCopy", "kit", "ship", "reuse", "r", "l"],
+    ["prepDesign", "kit", "ship", "create", "r", "l"],
+    ["kit", "builder", "data", "", "r", "l"],
+    ["builder", "reviewer", "data", "screenshots ⇄ fixes (up to 2 rounds)", "b", "t"],
+    ["checks", "reviewer", "ship", "", "t", "b"],
+    ["reviewer", "reviewSite", "test", "", "r", "l"],
+    ["reviewSite", "goLive", "req", "", "b", "t"],
+    ["goLive", "livePage", "req", "", "b", "t"],
+  ];
+  const VIEWS = { today: { el: document.getElementById("canvas"), wires: WIRES, marker: "arrow" },
+                  planned: { el: document.getElementById("canvas2"), wires: WIRES2, marker: "arrow2" } };
   const NS = "http://www.w3.org/2000/svg";
+  let current = location.hash === "#planned" ? "planned" : "today";
 
   function fit() {
-    const s = Math.min(window.innerWidth / 1600, window.innerHeight / 1000);
-    canvas.style.transform = `translate(-50%, -50%) scale(${s})`;
+    const s = Math.min(window.innerWidth / 1600, (window.innerHeight - 44) / 1000);
+    Object.values(VIEWS).forEach((v) => (v.el.style.transform = `translate(-50%, -50%) scale(${s})`));
   }
 
   // Box edges in canvas coordinates (offsetLeft/Top ignore the scale transform).
@@ -286,9 +455,10 @@
     return { r: [x + w, y + h / 2], l: [x, y + h / 2], t: [x + w / 2, y], b: [x + w / 2, y + h] }[side];
   }
 
-  function draw() {
+  function draw(view) {
+    const svg = view.el.querySelector("svg.wires");
     svg.querySelectorAll(".wire, .wl").forEach((n) => n.remove());
-    for (const [from, to, kind, label, fs, ts] of WIRES) {
+    for (const [from, to, kind, label, fs, ts] of view.wires) {
       const a = anchor(document.getElementById(from), fs);
       const b = anchor(document.getElementById(to), ts);
       const horiz = (s) => s === "l" || s === "r";
@@ -298,7 +468,7 @@
       const path = document.createElementNS(NS, "path");
       path.setAttribute("d", `M${a} C${c1} ${c2} ${b}`);
       path.setAttribute("class", `wire ${kind}`);
-      path.setAttribute("marker-end", "url(#arrow)");
+      path.setAttribute("marker-end", `url(#${view.marker})`);
       svg.appendChild(path);
       if (label) {
         const mid = path.getPointAtLength(path.getTotalLength() / 2);
@@ -323,9 +493,18 @@
     }
   }
 
+  function show(name) {
+    current = name;
+    for (const [n, v] of Object.entries(VIEWS)) v.el.hidden = n !== name;
+    document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === name)));
+    history.replaceState(null, "", name === "planned" ? "#planned" : location.pathname);
+    draw(VIEWS[name]);
+  }
+  document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => show(b.dataset.view)));
+
   fit();
   window.addEventListener("resize", fit);
-  (document.fonts?.ready ?? Promise.resolve()).then(draw);
+  (document.fonts?.ready ?? Promise.resolve()).then(() => show(current));
 </script>
 </body>
 </html>
