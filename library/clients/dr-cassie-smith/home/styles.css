@@ -380,9 +380,213 @@ html[data-ps-mode="edit"] .partners { height: auto; padding-block: 15px; }
 }
 
 /* ==========================================================================
-   TABLET (≤1100): stack the two-column sections, 2-up grids
+   TABLET (768–1100): the desktop layout scaled down — two columns kept,
+   type and spacing reduced in proportion to the screen.
    ========================================================================== */
 @media (max-width: 1100px) {
+  :root { --gutter: 36px; }
+  /* header: menu behind the burger */
+  .nav, .header__cta { display: none; }
+  .header__toggle { display: block; }
+  .header.is-open .nav { display: block; position: absolute; top: 70px; left: 0; right: 0; background: #fff; box-shadow: 0 12px 24px rgba(15, 25, 53, .1); padding: 12px var(--gutter) 24px; }
+  .header.is-open .nav__list { flex-direction: column; gap: 0; }
+  .header.is-open .nav__list a { display: block; padding: 14px 0; border-bottom: 1px solid #eef0f4; font-size: 15px; }
+  .header.is-open .header__cta { display: inline-flex; position: absolute; top: calc(70px + 6 * 43px + 32px); left: var(--gutter); }
+  .header.is-open .header__toggle span:nth-child(1) { transform: translateY(8px) rotate(45deg); }
+  .header.is-open .header__toggle span:nth-child(2) { opacity: 0; }
+  .header.is-open .header__toggle span:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
+
+  /* type scale */
+  .eyebrow { font-size: 14px; line-height: 20px; }
+  .h-display, .h-section, .states__title, .team__title, .reviews__title, .book__title, .resources__title { font-size: clamp(30px, 3.9vw, 40px); line-height: 1.18; }
+  .btn { min-height: 48px; padding: 0 28px; font-size: 14px; }
+  .btn--lg { min-width: 0; }
+  .cta-note { font-size: 14px; }
+
+  /* hero: same two columns as desktop */
+  .hero__inner { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); min-height: 0; }
+  .hero__content { padding: 52px 0 52px; }
+  .hero__eyebrow { font-size: 15px; line-height: 20px; }
+  .hero__title { margin-top: 18px; font-size: clamp(32px, 4.4vw, 44px); }
+  .hero__body { margin-top: 18px; font-size: 16px; line-height: 25px; }
+  .hero .cta-block { margin-top: 24px; gap: 12px; }
+  .hero__media { width: 100%; max-width: 440px; justify-self: end; }
+  .hero__ring--1 { width: 420px; height: 420px; left: auto; right: 2%; top: 30px; }
+  .hero__ring--2 { width: 300px; height: 300px; left: auto; right: 9%; top: 90px; }
+
+  /* partners */
+  .partners { height: 68px; }
+  .partners__track { gap: 56px; }
+  .partners__track img { max-height: 36px; }
+
+  /* book */
+  .book { padding: 52px 0; }
+  .book__inner { grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr); gap: 32px; align-items: center; }
+  .book__content { padding-top: 0; }
+  .book__title { margin-top: 14px; }
+  .book__body { margin-top: 16px; font-size: 16px; line-height: 25px; }
+  .signup { margin-top: 22px; }
+  .signup__field, .signup__btn { min-height: 48px; }
+  .book__note { margin-top: 14px; font-size: 14px; }
+  .book__media img { max-width: 260px; }
+
+  /* symptoms */
+  .symptoms { padding: 56px 0; }
+  .symptoms__title { margin-top: 14px; }
+  .symptoms__grid { margin-top: 32px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .symptom { border-radius: 16px; }
+  .symptom__label { padding: 12px 14px; font-size: 15px; line-height: 21px; align-items: center; }
+  .symptom__arrow { margin-top: 0; }
+  .symptoms .center { margin-top: 32px; }
+
+  /* states */
+  .states { padding: 56px 0; }
+  .states__map { margin-top: 24px; width: min(540px, 100%); }
+  .states__body { margin-top: 24px; font-size: 16px; line-height: 25px; max-width: 620px; }
+  .states .btn { margin-top: 24px; }
+
+  /* doctor */
+  .doctor { padding: 56px 0; }
+  .doctor__inner { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 36px; align-items: center; }
+  .doctor__media { padding: 10px 0 0 44px; }
+  .doctor__badge { width: 96px; }
+  .doctor__content { padding-top: 0; }
+  .doctor .h-section { margin-top: 12px; }
+  .doctor__body { margin-top: 16px; font-size: 15px; line-height: 23px; }
+  .doctor__body p + p { margin-top: 14px; }
+  .doctor__quote { margin-top: 20px; padding: 12px 16px; font-size: 18px; line-height: 26px; }
+  .doctor .cta-block { margin-top: 18px; }
+
+  /* team */
+  .team { padding: 56px 0; }
+  .team__inner { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 32px; align-items: center; }
+  .team__content { padding-top: 0; }
+  .team__grid { gap: 10px 8px; }
+  .member__name { bottom: 30px; font-size: 15px; }
+  .member__role { bottom: 12px; font-size: 11px; }
+  .team__title { margin-top: 14px; }
+  .team__body { margin-top: 16px; font-size: 16px; line-height: 25px; }
+  .team__highlight { margin-top: 14px; font-size: 16px; line-height: 24px; }
+  .team .btn { margin-top: 22px; min-height: 48px; }
+
+  /* tests */
+  .tests { padding: 40px 0; }
+  .tests__inner { grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr); gap: 32px; align-items: center; }
+  .tests__content { padding-top: 0; }
+  .tests .h-section { margin-top: 12px; }
+  .tests__body { margin-top: 14px; font-size: 16px; line-height: 25px; }
+  .tests__list { margin-top: 18px; gap: 22px; }
+  .tests__list li { padding-left: 34px; font-size: 16px; line-height: 24px; }
+  .tests__list li::before { width: 20px; height: 20px; top: -4px; }
+  .tests .btn { margin-top: 24px; min-height: 48px; }
+
+  /* reviews */
+  .reviews { padding: 56px 0; }
+  .reviews__title { margin-top: 14px; }
+  .reviews__sub { margin-top: 14px; font-size: 16px; line-height: 24px; }
+  .reviews__rating { top: 0; right: 0; font-size: 14px; }
+  .reviews__viewport { margin-top: 28px; }
+  .review { flex-basis: 290px; min-height: 0; padding: 20px; gap: 22px; }
+  .review__text { font-size: 16px; line-height: 25px; }
+  .reviews__nav { margin-top: 28px; }
+
+  /* podcast */
+  .podcast__inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }
+  .podcast__content { padding: 56px 0; }
+  .podcast__title { margin-top: 14px; }
+  .podcast__body { margin-top: 16px; font-size: 16px; line-height: 25px; }
+  .podcast .btn { margin-top: 24px; min-width: 0; min-height: 48px; }
+  .podcast__listen { margin-top: 18px; font-size: 14px; gap: 10px; }
+  .podcast__listen span { margin-right: 8px; }
+  .podcast__listen img { height: 40px; }
+  .podcast__ring { left: 0; top: 40px; width: 380px; height: 370px; }
+  .podcast__photo { width: 420px; left: 0; }
+  .podcast__phone { left: auto; right: 0; width: 150px; }
+
+  /* resources: same grid, smaller */
+  .resources { padding: 56px 0; }
+  .resources__grid { margin-top: 32px; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 12px; }
+  .res__text { padding: 20px 16px 20px 20px; max-width: 58%; }
+  .res--feature .res__text { padding: 40px 16px 40px 28px; max-width: 58%; }
+  .res__icon { width: 44px; height: 44px; }
+  .res__icon--lg { width: 60px; height: 60px; }
+  .res__title { margin-top: 12px; font-size: 24px; line-height: 1.2; }
+  .res__title--lg { margin-top: 20px; font-size: 28px; }
+  .res__rule, .res--feature .res__rule { margin-top: 12px; }
+  .res__body { margin-top: 12px; font-size: 14px; line-height: 21px; }
+  .res__body--lg { margin-top: 16px; font-size: 16px; line-height: 24px; }
+  .res .text-link { margin-top: 12px; font-size: 13px; }
+  .res--feature .btn { margin-top: 20px; min-height: 46px; padding: 0 22px; font-size: 13px; }
+  .res__image--feature { top: 40px; height: calc(100% - 40px); width: 42%; }
+  .res__image--articles { width: 44%; }
+  .res__image--book { width: 34%; right: 18px; }
+
+  /* shop: two columns */
+  .shop { padding: 56px 0 48px; }
+  .shop__head .eyebrow { font-size: 15px; }
+  .shop__head .h-section { margin-top: 14px; max-width: 620px; }
+  .shop__body { margin-top: 16px; font-size: 16px; line-height: 25px; max-width: 560px; }
+  .shop__grid { margin-top: 36px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .product__image { aspect-ratio: 16 / 10; }
+  .product__benefits { margin-bottom: 22px; }
+
+  /* community */
+  .community { padding: 56px 0; }
+  .community__inner { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 32px; align-items: center; }
+  .community__content { padding-top: 0; }
+  .community__title { margin-top: 14px; }
+  .community__rule { margin-top: 18px; }
+  .community__body { margin-top: 18px; font-size: 16px; line-height: 25px; }
+  .social { margin-top: 22px; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .social span { bottom: 10px; font-size: 10px; letter-spacing: .06em; }
+  .community__photos { height: 340px; }
+  .community__photo--a { height: 320px; }
+  .community__photo--b { height: 170px; }
+  .community__photo--c { top: 180px; height: 160px; }
+
+  /* footer */
+  .footer { padding: 56px 0 24px; }
+  .footer__inner { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 40px; }
+  .footer__title { font-size: 30px; }
+  .footer__rule { margin-top: 20px; width: 100%; }
+  .footer__eyebrow { margin-top: 32px; font-size: 14px; }
+  .footer__text { margin-top: 12px; font-size: 15px; line-height: 23px; }
+  .footer__signup { margin-top: 18px; height: 48px; padding-left: 18px; font-size: 14px; overflow: hidden; }
+  .footer__signup a { padding: 0 20px; font-size: 13px; margin: -1px -1px -1px 0; }
+  .footer__privacy { font-size: 12px; }
+  .footer__cols { gap: 32px 24px; }
+  .footer__heading { font-size: 14px; padding-bottom: 10px; }
+  .footer__col ul { margin-top: 10px; }
+  .footer__col a, .footer__col span { font-size: 15px; line-height: 30px; }
+  .footer__visit span, .footer__visit a { line-height: 24px; }
+  .footer__visit img { width: 18px; margin-top: 3px; }
+  .footer__visit li { grid-template-columns: 18px 1fr; gap: 10px; margin-bottom: 6px; }
+  .footer__bottom { margin-top: 36px; padding-top: 20px; gap: 20px 32px; flex-wrap: wrap; }
+  .footer__bottom > img { width: 210px; }
+  .footer__legal { font-size: 13px; }
+  .footer__tele { margin-left: auto; padding-left: 0; border-left: 0; font-size: 13px; line-height: 1.5; }
+}
+
+/* Narrow tablets (768–900): give the tightest sections more room. */
+@media (max-width: 900px) {
+  .team__inner { grid-template-columns: 1fr; }
+  .team__content { order: -1; }
+  .team__grid { gap: 12px; }
+  .member__name { bottom: 34px; font-size: 18px; }
+  .member__role { bottom: 14px; font-size: 13px; }
+  .podcast__listen img { height: 34px; }
+  .podcast__listen span { flex-basis: 100%; margin: 0; }
+  .resources__grid { grid-template-columns: 1fr; }
+  .res--feature { grid-row: auto; }
+  .res--feature .res__text { padding: 28px 16px 28px 28px; }
+  .res__image--feature { top: 24px; height: calc(100% - 24px); width: 36%; }
+  .community__photo { object-position: left center; }
+}
+
+/* ==========================================================================
+   SMALL TABLET / LARGE PHONE (≤767): stack the two-column sections, 2-up grids
+   ========================================================================== */
+@media (max-width: 767px) {
   :root { --gutter: 32px; }
   .nav, .header__cta { display: none; }
   .header__toggle { display: block; }
@@ -438,7 +642,7 @@ html[data-ps-mode="edit"] .partners { height: auto; padding-block: 15px; }
 
 
 /* Desktop-only offsets that line text up with images: not needed once sections stack. */
-@media (max-width: 1100px) {
+@media (max-width: 767px) {
   .book__content, .team__content, .tests__content, .community__content, .doctor__content { padding-top: 0; }
   .book__inner, .doctor__inner, .team__inner, .tests__inner, .community__inner { gap: 40px; }
   .book { padding: 64px 0; }

@@ -68,7 +68,10 @@ just stack the desktop.
 - **Long rows of cards** (team, products, reviews) become **sliders with arrows + dots + swipe + mouse drag**,
   next card peeking in. Never a swipe row without visible controls. Short card sets (symptoms) go 2-up.
 - **Shrink media** on phones (book/app mock-ups ~170–230px wide); side-by-side image + text for small cards.
-- Check: no sideways scroll at 390/768/1024/1440/1920 (`npm run qa`), and look at the 390px screenshot.
+- **Tablet (768–1100) = scaled-down desktop**, not a stretched phone: keep the two-column sections, reduce
+  type (headings ~30–44px, body 16px) and spacing (56px sections); stack only what gets cramped at 768–900
+  (e.g. team grid, feature cards). Stacked layout is for ≤767 only. Logo strips ~36px tall on tablet.
+- Check: no sideways scroll at 390/768/1024/1440/1920 (`npm run qa`), and look at the 390, 768 and 1024px screenshots.
 
 ### Replaceable images
 Clients can upload any shape of image, so every `data-edit-img` must still look right with a different one:
