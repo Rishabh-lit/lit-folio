@@ -1,0 +1,28 @@
+{
+  "template": "dr-cassie-smith-home",
+  "name": "Home Page",
+  "client": "Dr. Cassie Smith",
+  "clientSlug": "dr-cassie-smith",
+  "pageSlug": "home",
+  "status": "approved",
+  "figma": {
+    "file": "https://www.figma.com/design/hQ0D9n8oPR7YVuPjvQG6Tr/Dr-Cassie-Smith--Personal-Website-2026-WP",
+    "node": "553:2"
+  },
+  "originals": null,
+  "notes": "Desktop from Figma (1920 frame). Tablet/phone layouts designed in the build (no Figma frames). Email forms are visual only; all links are # for now. The rotating 'Modern Endocrine' badge and the Modern Thyroid Clinic logo came from 1x Figma renders / rebuilt as text — replace with original logo files when available.",
+  "review": {
+    "status": "answered",
+    "date": "2026-10-13",
+    "questions": [
+      { "q": "Lit Folio client and page names / URL / folder?", "answer": "Client Dr. Cassie Smith, URL /dr-cassie-smith/. Page named 'Home Page' at /dr-cassie-smith/home (renameable), no folder." },
+      { "q": "Are there tablet/mobile frames? If not, design them from the plan?", "answer": "No mobile frames. Built tablet (≤1100) and phone (≤640) layouts per the review plan." },
+      { "q": "Email forms (book + newsletter): connect a service or collect in Lit Folio?", "answer": "Use them as a visual (image-like) for now — no submission." },
+      { "q": "Real URLs for booking, shop, podcast, social, menu/footer?", "answer": "Use # for now (editable in Lit Folio → Links)." },
+      { "q": "46 of 50 states (map) vs 47 states (footer)?", "answer": "Use 47 — heading now 'Licensed in 47 of 50 states' (matches the map: OR, AK, MA not covered)." },
+      { "q": "Reviews: only the 5 shown? Link '4.8 · 203 reviews' to Google?", "answer": "Use the reviews shown; rating links to Google reviews (# until the URL is provided)." },
+      { "q": "Header menu: dropdowns or plain links?", "answer": "Plain links." },
+      { "q": "Partner strip: static or auto-scrolling? Full '405' logo?", "answer": "Auto-scrolling. Using the logos from Figma (405 logo as exported)." }
+    ]
+  }
+}
