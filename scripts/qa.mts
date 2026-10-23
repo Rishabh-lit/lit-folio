@@ -158,6 +158,12 @@ for (const width of WIDTHS) {
   page.on("response", (r) => r.status() >= 400 && failed.add(`${r.status()} ${r.url().replace(`http://localhost:${port}`, "")}`));
   page.on("requestfailed", (r) => failed.add(`failed ${r.url().replace(`http://localhost:${port}`, "")}`));
   await page.goto(`http://localhost:${port}/`, { waitUntil: "networkidle" });
+  // Scroll through once so lazy-loaded images are in the full-page screenshot.
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.documentElement.scrollHeight; y += 700) { window.scrollTo({ top: y, behavior: "instant" }); await new Promise((r) => setTimeout(r, 60)); }
+    window.scrollTo({ top: 0, behavior: "instant" });
+  });
+  await page.waitForLoadState("networkidle");
   await page.waitForTimeout(500);
   const overflow = await overflowAt(page);
   record(overflow.length ? "FAIL" : "PASS", `Layout @${width}px`, overflow.length ? `sideways scroll caused by ${overflow.join(", ")}` : "no sideways scroll");

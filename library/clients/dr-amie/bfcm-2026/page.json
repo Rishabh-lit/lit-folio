@@ -1,0 +1,29 @@
+{
+  "template": "dr-amie-bfcm-2026",
+  "name": "BFCM 2026",
+  "client": "Dr. Amie",
+  "clientSlug": "dr-amie",
+  "pageSlug": "bfcm-2026",
+  "status": "building",
+  "figma": {
+    "file": "https://www.figma.com/design/g482zBiGFQFxISSFfn5Brg/Dr-Amie---BFCM-2026",
+    "node": "677:4427",
+    "mobileNode": "815:510"
+  },
+  "originals": null,
+  "notes": "Page content only (no top bar, header or footer). Desktop from the 1920 Figma frame, phone from the 370 frame; tablet is a scaled-down desktop (2 product columns, hero and final CTA stack at ≤900). Products are dummies (Thyroid Fixxr image) until real products and links are provided; purchase options are display-only and Add to Basket is not wired yet (marked data-add-to-basket). Testimonials and 'as seen in' logos are the ones in Figma; more coming. Countdown ends 2026-11-08 23:59 ET and hides afterwards.",
+  "review": {
+    "status": "answered",
+    "date": "2026-10-23",
+    "questions": [
+      { "q": "Lit Folio client and page names / URL / folder?", "answer": "Client Dr. Amie, page 'BFCM 2026' at /dr-amie/bfcm-2026, no folder." },
+      { "q": "Category tabs: filter the grid or jump to sections?", "answer": "Filter the grid; use 4–5 dummy products per tab for now." },
+      { "q": "Card options (Subscribe/One-time, 30/60/90 days) and Add to Basket?", "answer": "Display-only for now; wire Add to Basket when the HTML is final and product links are provided." },
+      { "q": "Countdown end time and behaviour after it ends?", "answer": "Nov 8, 2026, 11:59 PM ET; hide the timer after it ends." },
+      { "q": "Testimonials and 'as seen in' logos?", "answer": "Use the 2 testimonials and the logos shown for now; more will be provided." },
+      { "q": "Mobile product layout?", "answer": "One product card per row, as designed." },
+      { "q": "Links?", "answer": "All # for now (editable in Lit Folio → Links)." },
+      { "q": "FAQ behaviour?", "answer": "First item open, only one open at a time. Copy from the client's FAQ image." }
+    ]
+  }
+}
