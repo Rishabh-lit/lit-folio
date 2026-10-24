@@ -11,7 +11,7 @@
     "mobileNode": "815:510"
   },
   "originals": null,
-  "notes": "Page content only (no top bar, header or footer). Desktop from the 1920 Figma frame, phone from the 370 frame; tablet is a scaled-down desktop (2 product columns, hero and final CTA stack at ≤900). Products are dummies (Thyroid Fixxr image) until real products and links are provided; purchase options are display-only and Add to Basket is not wired yet (marked data-add-to-basket). Testimonials and 'as seen in' logos are the ones in Figma; more coming. Countdown ends 2026-11-08 23:59 ET and hides afterwards.",
+  "notes": "Page content only (no top bar, header or footer). Desktop from the 1920 Figma frame, phone from the 370 frame; tablet is a scaled-down desktop (2 product columns, hero and final CTA stack at ≤900). Products are dummies (Thyroid Fixxr image) until real products and links are provided; purchase options are display-only and Add to Basket is not wired yet (marked data-add-to-basket). Six testimonials from Figma (node 836:4); 'as seen in' logos are the ones in Figma, more coming. Countdown ends 2026-11-08 23:59 ET and hides afterwards.",
   "review": {
     "status": "answered",
     "date": "2026-10-23",
