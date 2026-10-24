@@ -235,8 +235,8 @@ html[data-ps-mode="edit"] .seen__track { animation: none; }
 
 /* ============ FAQ ============ */
 .faq { padding: var(--section) 0; background: #fff; }
-.faq__list { max-width: 960px; margin: 44px auto 0; border: 1px solid #e5e7eb; border-radius: 16px; }
-.faq__item { position: relative; border: 1.5px solid transparent; border-radius: 16px; margin: -1px; }
+.faq__list { max-width: 960px; margin: 44px auto 0; }
+.faq__item { position: relative; border: 1.5px solid transparent; border-radius: 16px; }
 .faq__item + .faq__item::before { content: ""; position: absolute; top: 0; left: 50px; right: 50px; border-top: 1px solid #e5e7eb; }
 .faq__item.is-open { border-color: var(--pink); background: #fff7fa; }
 .faq__item.is-open::before, .faq__item.is-open + .faq__item::before { display: none; }
