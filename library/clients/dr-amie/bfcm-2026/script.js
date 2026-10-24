@@ -7,6 +7,31 @@
   const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const onModeChange = (fn) => new MutationObserver(fn).observe(root, { attributes: true, attributeFilter: ["data-ps-mode"] });
 
+  // ---- sticky tab bar: a compact copy of the tabs, shown while browsing the products ------------
+  const catsNav = document.querySelector(".cats");
+  const products = document.querySelector(".products");
+  let sticky = null;
+  if (catsNav && products) {
+    sticky = document.createElement("div");
+    sticky.className = "cats-sticky";
+    const row = catsNav.querySelector(".cats__row").cloneNode(true);
+    row.removeAttribute("data-edit-list");
+    row.querySelectorAll(".cat__popular").forEach((n) => n.remove());
+    row.querySelectorAll("[data-edit],[data-edit-img],[data-edit-link]").forEach((el) => {
+      el.removeAttribute("data-edit"); el.removeAttribute("data-edit-img"); el.removeAttribute("data-edit-link");
+    });
+    row.querySelectorAll("img").forEach((img) => (img.alt = ""));
+    sticky.appendChild(row);
+    document.body.appendChild(sticky);
+    const place = () => {
+      const show = !editing() && catsNav.getBoundingClientRect().bottom < 0 && products.getBoundingClientRect().bottom > sticky.offsetHeight + 80;
+      sticky.classList.toggle("is-shown", show);
+    };
+    window.addEventListener("scroll", () => requestAnimationFrame(place), { passive: true });
+    window.addEventListener("resize", place);
+    place();
+  }
+
   // ---- category tabs filter the product grid (all cards stay visible while editing) ---------------
   const tabs = Array.from(document.querySelectorAll(".cat"));
   const grid = document.querySelector(".products .grid");
@@ -42,7 +67,15 @@
         card.addEventListener("animationend", () => card.classList.remove("is-entering"), { once: true });
       });
     }
-    t.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    // Keep the chosen tab in view in its own row (phones scroll the row sideways).
+    tabs.filter((x) => x.dataset.cat === activeCat).forEach((x) => {
+      const row = x.closest(".cats__row");
+      row.scrollTo({ left: x.parentElement.offsetLeft - (row.clientWidth - x.parentElement.offsetWidth) / 2, behavior: "smooth" });
+    });
+    // From the sticky bar, jump back to the top of the grid (just past the main tabs, so the bar stays).
+    if (sticky && sticky.contains(t)) {
+      window.scrollTo({ top: products.getBoundingClientRect().top + window.scrollY + 2, behavior: "smooth" });
+    }
   }));
   applyFilter();
   onModeChange(applyFilter);
@@ -212,6 +245,34 @@
     root.classList.add("has-reveal");
     onModeChange(() => { if (editing()) els.forEach((el) => { el.classList.remove("rv", "is-in"); io.unobserve(el); }); });
   }
+
+  // ---- back to top -----------------------------------------------------------------------------
+  const toTop = document.querySelector(".to-top");
+  if (toTop) {
+    const showTop = () => toTop.classList.toggle("is-shown", window.scrollY > 600);
+    window.addEventListener("scroll", () => requestAnimationFrame(showTop), { passive: true });
+    toTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+    showTop();
+  }
+
+  // ---- view cart: preview count and total until the real store cart is connected ----------------
+  // Add to Basket adds the selected option's price; the pill appears with the first item.
+  const cartPill = document.querySelector(".view-cart");
+  const cartCount = document.querySelector("[data-cart-count]");
+  const cartTotal = document.querySelector("[data-cart-total]");
+  let items = 0, total = 0;
+  document.addEventListener("click", (e) => {
+    const add = e.target.closest("[data-add-to-basket]");
+    if (!add || editing() || !cartPill) return;
+    e.preventDefault();
+    const price = add.closest(".card")?.querySelector(".opt.is-on .price b")?.textContent || "";
+    items += 1;
+    total += parseFloat(price.replace(/[^0-9.]/g, "")) || 0;
+    cartCount.textContent = items;
+    cartTotal.textContent = `$${total.toFixed(2)}`;
+    cartPill.classList.add("is-shown");
+    cartCount.classList.remove("bump"); void cartCount.offsetWidth; cartCount.classList.add("bump");
+  });
 
   // ---- placeholder links: don't jump to the top while links are still "#" -------------------------
   document.addEventListener("click", (e) => {

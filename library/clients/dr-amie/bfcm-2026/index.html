@@ -731,6 +731,15 @@
       <img class="cta__mobile" src="assets/cta-mobile.webp" width="370" height="318" alt="Blood Sugar, Thyroid and Hormone Fixxr frozen in ice cubes" loading="lazy" data-edit-img="cta.imageMobile">
     </section>
   </main>
+
+  <!-- Floating: back to top + view cart (the cart pill appears once something is added) -->
+  <div class="float-ui">
+    <button type="button" class="to-top" aria-label="Back to top"><svg viewBox="0 0 14 16" aria-hidden="true"><path d="M7 15V1M1 7l6-6 6 6"/></svg></button>
+    <a class="view-cart" href="#" data-edit-link="cart.link">
+      <span class="view-cart__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.1 10.2a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L20.5 8H6.1"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg><span class="view-cart__count" data-cart-count>0</span></span>
+      <span class="view-cart__text"><b data-edit="cart.label">View cart</b><span data-cart-total>$0.00</span></span>
+    </a>
+  </div>
   <script src="script.js" defer></script>
 </body>
 </html>
