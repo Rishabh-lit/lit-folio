@@ -196,13 +196,17 @@ html[data-ps-mode="edit"] .seen__track { animation: none; }
 .reviews__track.is-dragging { scroll-snap-type: none; scroll-behavior: auto; cursor: grabbing; user-select: none; }
 .testi { flex: none; display: flex; gap: 36px; width: var(--cw); padding: 37px 36px; border: 1px solid #d3e6f6; border-radius: 22px; background: #fff; scroll-snap-align: start; }
 .testi__img { flex: none; width: 352px; height: 352px; border-radius: 14px; background: var(--cream); object-fit: cover; -webkit-user-drag: none; }
-.testi__body { display: flex; flex-direction: column; min-width: 0; }
+/* Every card is as tall as its photo; a long review scrolls inside the text area. */
+.testi__body { display: flex; flex-direction: column; min-width: 0; height: 352px; }
 .testi__quote { flex: none; }
 .testi__title { margin-top: 8px; font-size: 20px; font-weight: 800; line-height: 24px; letter-spacing: .01em; text-transform: uppercase; color: var(--text); }
-.testi__text { margin-top: 12px; font-size: 17px; line-height: 27px; color: var(--text); }
+.testi__text { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-top: 12px; padding-right: 10px; font-size: 17px; line-height: 27px; color: var(--text); scrollbar-width: thin; scrollbar-color: #c9d2da transparent; }
+.testi__text::-webkit-scrollbar { width: 4px; }
+.testi__text.has-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 36px), transparent); mask-image: linear-gradient(#000 calc(100% - 36px), transparent); }
+.testi__text::-webkit-scrollbar-thumb { background: #c9d2da; border-radius: 4px; }
 .testi__text mark { background: #f2f67c; color: inherit; padding: 0 2px; }
-.testi__name { margin-top: auto; padding-top: 20px; font-size: 16px; font-weight: 800; line-height: 23.2px; }
-.testi__product { margin-top: 4px; font-size: 16px; line-height: 23.2px; color: var(--text); }
+.testi__name { flex: none; padding-top: 16px; font-size: 16px; font-weight: 800; line-height: 23.2px; }
+.testi__product { flex: none; margin-top: 4px; font-size: 16px; line-height: 23.2px; color: var(--text); }
 
 .slider-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 36px; }
 .slider-nav__btn { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 50%; background: #fff; color: var(--ink); transition: opacity .2s ease, background-color .2s ease; }
@@ -265,6 +269,7 @@ html[data-ps-mode="edit"] .faq__a-inner { padding-bottom: 20px; }
   .reviews { --cw: 680px; }
   .testi { padding: 28px; gap: 28px; }
   .testi__img { width: 300px; height: 300px; }
+  .testi__body { height: 300px; }
   .testi__title { font-size: 18px; line-height: 24px; }
   .testi__text { font-size: 16px; line-height: 25px; }
   .cta__panel { width: 520px; padding: 44px 32px; }
@@ -356,9 +361,8 @@ html[data-ps-mode="edit"] .faq__a-inner { padding-bottom: 20px; }
   .testi__img { width: 100%; height: auto; aspect-ratio: 1; }
   .testi__quote { margin-top: 16px; width: 24px; height: auto; }
   .testi__title { margin-top: 10px; font-size: 16px; line-height: 21px; }
-  .testi__text { max-height: 132px; overflow-y: auto; margin-top: 10px; padding-right: 8px; font-size: 14px; line-height: 23px; scrollbar-width: thin; scrollbar-color: #c9d2da transparent; }
-  .testi__text::-webkit-scrollbar { width: 4px; }
-  .testi__text::-webkit-scrollbar-thumb { background: #c9d2da; border-radius: 4px; }
+  .testi__body { height: auto; }
+  .testi__text { flex: none; height: 138px; margin-top: 10px; padding-right: 8px; font-size: 14px; line-height: 23px; }
   .testi__name { padding-top: 16px; font-size: 15px; }
   .testi__product { font-size: 13px; }
   .slider-nav { margin-top: 28px; }

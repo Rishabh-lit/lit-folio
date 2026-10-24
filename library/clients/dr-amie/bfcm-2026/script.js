@@ -130,6 +130,15 @@
     build();
   }
 
+  // ---- long reviews scroll inside the card; fade the bottom edge while there's more to read ------
+  const texts = document.querySelectorAll(".testi__text");
+  const markMore = (el) => el.classList.toggle("has-more", el.scrollTop + el.clientHeight < el.scrollHeight - 2);
+  texts.forEach((el) => el.addEventListener("scroll", () => markMore(el), { passive: true }));
+  const markAll = () => texts.forEach(markMore);
+  window.addEventListener("resize", markAll);
+  window.addEventListener("load", markAll);
+  markAll();
+
   // ---- FAQ: one answer open at a time ------------------------------------------------------------
   document.querySelectorAll(".faq__q").forEach((q) => q.addEventListener("click", () => {
     if (editing()) return;
