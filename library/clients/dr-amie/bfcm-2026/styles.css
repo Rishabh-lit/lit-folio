@@ -187,9 +187,11 @@ html[data-ps-mode="edit"] .seen__track { animation: none; }
 @media (prefers-reduced-motion: reduce) { .seen__track { animation: none; } }
 
 /* ============ TESTIMONIALS ============ */
-.reviews { --cw: 783px; --off: max(var(--gutter), (100% - var(--container)) / 2); padding: var(--section) 0; background: #f6f3ee; }
-.reviews__viewport { margin-top: 44px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - var(--off) - 140px), transparent calc(100% - var(--off) + 10px)); mask-image: linear-gradient(90deg, #000 calc(100% - var(--off) - 140px), transparent calc(100% - var(--off) + 10px)); }
-.reviews__track { display: flex; gap: 24px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; padding-inline: var(--off) max(var(--off), 100% - var(--off) - var(--cw)); scroll-padding-inline: var(--off); }
+.reviews { --cw: 783px; padding: var(--section) 0; background: #f6f3ee; }
+/* The slider runs inside the content width; the next card peeks in under a fade at the right edge. */
+.reviews__viewport { width: min(var(--container), 100% - 2 * var(--gutter)); margin: 44px auto 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 160px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 160px), transparent); }
+.reviews__viewport.is-end { -webkit-mask-image: none; mask-image: none; }
+.reviews__track { display: flex; gap: 24px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; }
 .reviews__track::-webkit-scrollbar { display: none; }
 .reviews__track.is-dragging { scroll-snap-type: none; scroll-behavior: auto; cursor: grabbing; user-select: none; }
 .testi { flex: none; display: flex; gap: 36px; width: var(--cw); padding: 37px 36px; border: 1px solid #d3e6f6; border-radius: 22px; background: #fff; scroll-snap-align: start; }
@@ -347,8 +349,8 @@ html[data-ps-mode="edit"] .faq__a-inner { padding-bottom: 20px; }
   .seen__viewport { width: 100%; -webkit-mask-image: none; mask-image: none; }
   .seen__track img { width: 560px; height: 29px; }
 
-  .reviews { --cw: min(290px, 100vw - 80px); --off: var(--gutter); }
-  .reviews__viewport { margin-top: 24px; -webkit-mask-image: none; mask-image: none; }
+  .reviews { --cw: min(290px, 100vw - 80px); }
+  .reviews__viewport { margin-top: 24px; -webkit-mask-image: none; mask-image: none; overflow: visible; }
   .reviews__track { gap: 14px; }
   .testi { flex-direction: column; gap: 0; padding: 14px; border-radius: 18px; }
   .testi__img { width: 100%; height: auto; aspect-ratio: 1; }

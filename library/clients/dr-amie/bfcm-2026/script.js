@@ -92,6 +92,7 @@
       dots.querySelectorAll("button").forEach((d, n) => d.setAttribute("aria-current", String(n === i)));
       prev.disabled = rail.scrollLeft <= 2;
       next.disabled = rail.scrollLeft >= max() - 2;
+      rail.parentElement.classList.toggle("is-end", next.disabled);
     };
     const build = () => {
       dots.innerHTML = "";
