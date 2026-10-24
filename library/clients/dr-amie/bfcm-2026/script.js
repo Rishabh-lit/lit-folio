@@ -4,6 +4,7 @@
 (() => {
   const root = document.documentElement;
   const editing = () => root.dataset.psMode === "edit";
+  const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const onModeChange = (fn) => new MutationObserver(fn).observe(root, { attributes: true, attributeFilter: ["data-ps-mode"] });
 
   // ---- category tabs filter the product grid (all cards stay visible while editing) ---------------
@@ -32,6 +33,15 @@
     if (editing()) return;
     activeCat = t.dataset.cat;
     applyFilter();
+    if (!reduceMotion()) {
+      Array.from(grid.querySelectorAll(".card:not([hidden])")).forEach((card, i) => {
+        card.classList.remove("rv", "is-in", "is-entering");
+        void card.offsetWidth;
+        card.style.setProperty("--card-delay", `${i * 70}ms`);
+        card.classList.add("is-entering");
+        card.addEventListener("animationend", () => card.classList.remove("is-entering"), { once: true });
+      });
+    }
     t.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
   }));
   applyFilter();
@@ -158,16 +168,49 @@
   if (timer && !Number.isNaN(deadline)) {
     const parts = Object.fromEntries(Array.from(timer.querySelectorAll("[data-t]")).map((b) => [b.dataset.t, b]));
     const pad = (n) => String(n).padStart(2, "0");
+    // Each digit group flips in when its value changes.
+    const set = (el, v) => {
+      if (el.textContent === v) return;
+      el.textContent = v;
+      el.classList.remove("tick");
+      void el.offsetWidth;
+      el.classList.add("tick");
+    };
     const tick = () => {
       const left = Math.max(0, Math.floor((deadline - Date.now()) / 1000));
       if (left === 0) { timer.hidden = true; clearInterval(id); return; }
-      parts.d.textContent = Math.floor(left / 86400);
-      parts.h.textContent = pad(Math.floor(left / 3600) % 24);
-      parts.m.textContent = pad(Math.floor(left / 60) % 60);
-      parts.s.textContent = pad(left % 60);
+      set(parts.d, String(Math.floor(left / 86400)));
+      set(parts.h, pad(Math.floor(left / 3600) % 24));
+      set(parts.m, pad(Math.floor(left / 60) % 60));
+      set(parts.s, pad(left % 60));
     };
     const id = setInterval(tick, 1000);
     tick();
+  }
+
+  // ---- scroll reveal: sections fade up as they come into view (never while editing) -------------
+  const REVEAL = [".products__title", ".products .card", ".basics .h2", ".basics .sub", ".grid--basics .card",
+    ".founder__photo", ".founder__content", ".reviews .h2", ".reviews .sub", ".reviews__viewport", ".reviews .slider-nav",
+    ".faq .h2", ".faq__item", ".cta__panel", ".cta__mobile"];
+  if ("IntersectionObserver" in window && !reduceMotion() && !editing()) {
+    const els = document.querySelectorAll(REVEAL.join(","));
+    const io = new IntersectionObserver((entries) => entries.forEach((en) => {
+      if (!en.isIntersecting) return;
+      const el = en.target;
+      io.unobserve(el);
+      el.classList.add("is-in");
+      // Once in place, drop the reveal classes so hover effects run without the stagger delay.
+      setTimeout(() => { el.classList.remove("rv", "is-in"); el.style.removeProperty("--rv-delay"); }, 1600);
+    }), { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
+    els.forEach((el) => {
+      const siblings = Array.from(el.parentElement.children).filter((c) => c.matches(REVEAL.join(",")));
+      const i = siblings.indexOf(el);
+      el.style.setProperty("--rv-delay", `${(el.matches(".card, .faq__item") ? i % 3 : i) * 90}ms`);
+      el.classList.add("rv");
+      io.observe(el);
+    });
+    root.classList.add("has-reveal");
+    onModeChange(() => { if (editing()) els.forEach((el) => { el.classList.remove("rv", "is-in"); io.unobserve(el); }); });
   }
 
   // ---- placeholder links: don't jump to the top while links are still "#" -------------------------

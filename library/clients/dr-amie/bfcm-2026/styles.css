@@ -390,3 +390,75 @@ html[data-ps-mode="edit"] .faq__a-inner { padding-bottom: 20px; }
   .timer i { margin-right: 8px; font-size: 13px; }
   .cta__panel .btn-sale { width: 100%; height: 50px; margin-top: 18px; font-size: 16px; }
 }
+
+/* ============ MOTION ============
+   Entrance, hover and ambient effects. All of it is switched off while editing in Lit Folio
+   and for visitors who ask their device for reduced motion (see the end of this block). */
+
+/* Hero: content rises in on load, the art drifts, the gift floats. */
+@keyframes rise-in { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+@keyframes art-drift { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.045); } }
+@keyframes gift-float { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-10px) rotate(-1.5deg); } }
+@keyframes tag-pulse { 0%, 100% { transform: rotate(-4deg) scale(1); } 50% { transform: rotate(-4deg) scale(1.06); } }
+.hero__title, .hero__body, .hero__content .btn-sale, .hero__gift { animation: rise-in .9s cubic-bezier(.2, .7, .2, 1) both; }
+.hero__body { animation-delay: .12s; }
+.hero__content .btn-sale { animation-delay: .24s; }
+.hero__gift { animation-delay: .45s; }
+.hero__bg { animation: art-drift 18s ease-in-out infinite alternate; transform-origin: 70% 50%; }
+.hero__gift-img { animation: gift-float 4.5s ease-in-out infinite; }
+.hero__gift-tag { animation: tag-pulse 2.4s ease-in-out infinite; }
+
+/* "Shop the Sale": a shine sweeps across, the glow breathes, the arrow nudges on hover. */
+@keyframes btn-shine { 0% { left: -70%; } 40%, 100% { left: 130%; } }
+@keyframes btn-glow { 0%, 100% { box-shadow: 0 10px 24px rgba(255, 190, 0, .32); } 50% { box-shadow: 0 12px 34px rgba(255, 190, 0, .55), 0 0 0 6px rgba(255, 212, 0, .14); } }
+.btn-sale { position: relative; overflow: hidden; isolation: isolate; }
+.btn-sale::after { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: -70%; width: 40%; background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .8) 50%, rgba(255, 255, 255, 0)); transform: skewX(-20deg); animation: btn-shine 3.6s ease-in-out infinite; }
+.cta__panel .btn-sale { animation: btn-glow 2.6s ease-in-out infinite; }
+.hero__content .btn-sale { animation: rise-in .9s .24s cubic-bezier(.2, .7, .2, 1) both, btn-glow 2.6s 1.2s ease-in-out infinite; }
+.btn-sale img, .btn-basket .btn__arrow { transition: transform .25s ease; }
+.btn-sale:hover img, .btn-basket:hover .btn__arrow { transform: translateX(5px); }
+.btn-sale:active, .btn-basket:active, .days__opt:active, .opt:active { transform: scale(.97); }
+
+/* Category tabs: the active ring's gradient turns slowly; a new tab pops when chosen. */
+@property --ring { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes ring-spin { to { --ring: 360deg; } }
+@keyframes ring-pop { 0% { transform: scale(.86); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+.cat.is-on .cat__ring { background: conic-gradient(from var(--ring), #ea168c, #ff6a3d, #ffb03a, #ff6a3d, #ea168c); animation: ring-spin 4s linear infinite, ring-pop .45s ease-out; }
+.cat.is-on .cat__popular { animation: rise-in .4s ease-out both; }
+
+/* Product cards: lift and zoom on hover; cards stagger in when a tab changes the grid. */
+@keyframes card-in { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+.card { transition: transform .3s ease, box-shadow .3s ease; }
+.card__img { transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+.card__badge { transition: transform .4s ease; }
+.card.is-entering { animation: card-in .5s cubic-bezier(.2, .7, .2, 1) both; animation-delay: var(--card-delay, 0s); }
+@media (hover: hover) {
+  .card:hover { transform: translateY(-6px); box-shadow: 0 18px 40px rgba(20, 40, 60, .14); }
+  .grid--basics .card:hover { box-shadow: 0 26px 50px rgba(0, 0, 0, .45); }
+  .card:hover .card__img { transform: scale(1.05); }
+  .card:hover .card__badge { transform: rotate(-10deg) scale(1.05); }
+  .testi { transition: transform .3s ease, box-shadow .3s ease; }
+  .testi:hover { transform: translateY(-4px); box-shadow: 0 16px 36px rgba(20, 40, 60, .1); }
+}
+
+/* Scroll reveal (script.js marks elements with .rv and adds .is-in when they come into view). */
+html.has-reveal .rv { opacity: 0; transform: translateY(28px); transition: opacity .75s ease, transform .75s cubic-bezier(.2, .7, .2, 1); transition-delay: var(--rv-delay, 0s); }
+html.has-reveal .rv.is-in { opacity: 1; transform: none; }
+
+/* Countdown digits flip as they change; "Starts Here." shimmers; the years badge pulses softly. */
+@keyframes digit-tick { 0% { transform: translateY(-40%); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes shimmer { to { background-position: -200% center; } }
+@keyframes years-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 106, 61, .45); } 60% { box-shadow: 0 0 0 10px rgba(255, 106, 61, 0); } }
+.timer b { display: inline-block; }
+.timer b.tick { animation: digit-tick .35s ease-out; }
+.cta__title em { background-image: linear-gradient(90deg, #ea168c, #ff6a3d, #ffb03a, #ff6a3d, #ea168c); background-size: 200% auto; animation: shimmer 6s linear infinite; }
+.founder__years { animation: years-pulse 2.8s ease-out infinite; }
+
+/* Off while editing and for reduced motion. */
+html[data-ps-mode="edit"] *, html[data-ps-mode="edit"] *::before, html[data-ps-mode="edit"] *::after { animation: none !important; transition: none !important; }
+html[data-ps-mode="edit"] .rv { opacity: 1 !important; transform: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
+  html.has-reveal .rv { opacity: 1; transform: none; }
+}
+.hero__bg[data-img-custom] { animation: none; }
