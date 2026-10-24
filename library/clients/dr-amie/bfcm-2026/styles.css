@@ -88,12 +88,16 @@ a.hero__gift:hover { filter: brightness(1.04) drop-shadow(0 10px 18px rgba(234, 
 /* Sticky tab bar: a compact copy of the tabs (built by script.js) shown while browsing the products. */
 .cats-sticky { position: fixed; top: var(--sticky-top, 0px); left: 0; right: 0; z-index: 50; padding: 12px 0; background: rgba(255, 255, 255, .97); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 10px 30px rgba(20, 40, 60, .12); transform: translateY(-110%); visibility: hidden; transition: transform .35s cubic-bezier(.2, .7, .2, 1), visibility 0s .35s; }
 .cats-sticky.is-shown { transform: none; visibility: visible; transition: transform .35s cubic-bezier(.2, .7, .2, 1), visibility 0s; }
-.cats-sticky .cats__row { gap: 20px; }
-.cats-sticky .cat { width: 140px; }
-.cats-sticky .cat__ring { width: 78px; height: 78px; margin-top: 10px; }
-.cats-sticky .cat.is-on .cat__ring { width: 98px; height: 98px; margin-top: 0; }
-.cats-sticky .cat__label { margin-top: 10px; font-size: 15px; line-height: 18px; }
-.cats-sticky .cat.is-on .cat__label { margin-top: 8px; }
+.cats-sticky { padding: 8px 0; }
+.cats-sticky .cats__row { align-items: center; justify-content: safe center; gap: 10px; overflow-x: auto; scrollbar-width: none; }
+.cats-sticky .cats__row::-webkit-scrollbar { display: none; }
+.cats-sticky .cat { flex-direction: row; gap: 10px; width: auto; padding: 4px 16px 4px 4px; border-radius: 999px; transition: background-color .2s ease; }
+.cats-sticky .cat:hover { background: #f4f7fa; }
+.cats-sticky .cat.is-on { background: #fff4ef; }
+.cats-sticky .cat__ring, .cats-sticky .cat.is-on .cat__ring { width: 44px; height: 44px; margin: 0; padding: 2px; }
+.cats-sticky .cat.is-on .cat__ring { padding: 3px; box-shadow: 0 0 0 3px rgba(255, 106, 61, .12), 0 6px 14px rgba(255, 90, 60, .25); }
+.cats-sticky .cat__ring img, .cats-sticky .cat.is-on .cat__ring img { border-width: 2px; }
+.cats-sticky .cat__label, .cats-sticky .cat.is-on .cat__label { margin: 0; font-size: 15px; line-height: 18px; white-space: nowrap; }
 .cats-sticky .cat__popular, .cats-sticky .cat.is-on::after { display: none; }
 
 /* Floating back-to-top + view cart. */
@@ -329,6 +333,12 @@ html[data-ps-mode="edit"] .faq__a-inner { padding-bottom: 20px; }
   .cat { width: 128px; }
   .cat__label { font-size: 15px; line-height: 19px; }
 }
+@media (max-width: 1199px) {
+  .cats-sticky .cats__row { gap: 4px; }
+  .cats-sticky .cat { gap: 8px; padding: 3px 12px 3px 3px; }
+  .cats-sticky .cat__ring, .cats-sticky .cat.is-on .cat__ring { width: 38px; height: 38px; }
+  .cats-sticky .cat__label, .cats-sticky .cat.is-on .cat__label { font-size: 13px; line-height: 16px; }
+}
 @media (max-width: 1100px) {
   .faq__q { padding: 22px 36px; font-size: 18px; }
   .faq__a-inner { padding-inline: 36px; }
@@ -374,12 +384,11 @@ html[data-ps-mode="edit"] .faq__a-inner { padding-bottom: 20px; }
   .cat__popular { margin-top: -12px; padding: 4px 9px; font-size: 10px; }
   .cat__label { margin-top: 12px; font-size: 14px; line-height: 17px; }
   .cat.is-on .cat__label { margin-top: 8px; }
-  .cats-sticky { padding: 8px 0 6px; }
-  .cats-sticky .cats__row { gap: 2px; padding-top: 4px; }
-  .cats-sticky .cat { width: 92px; }
-  .cats-sticky .cat__ring { width: 52px; height: 52px; margin-top: 6px; }
-  .cats-sticky .cat.is-on .cat__ring { width: 64px; height: 64px; margin-top: 0; }
-  .cats-sticky .cat__label { margin-top: 6px; font-size: 12px; line-height: 15px; }
+  .cats-sticky { padding: 6px 0; }
+  .cats-sticky .cats__row { gap: 6px; padding: 0 12px; }
+  .cats-sticky .cat { gap: 8px; padding: 3px 12px 3px 3px; }
+  .cats-sticky .cat__ring, .cats-sticky .cat.is-on .cat__ring { width: 36px; height: 36px; }
+  .cats-sticky .cat__label, .cats-sticky .cat.is-on .cat__label { font-size: 13px; line-height: 16px; }
   .float-ui { right: 14px; bottom: 14px; gap: 10px; }
   .to-top { width: 44px; height: 44px; }
   .view-cart { gap: 10px; padding: 6px 18px 6px 6px; }
